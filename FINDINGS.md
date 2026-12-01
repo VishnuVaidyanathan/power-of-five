@@ -69,9 +69,34 @@ At these speeds, a blind search of every face up to e = 20,000 and
 k = 50 would take about an hour and a half. The frontier is at millions,
 so this tool is for learning and testing ideas, not for breaking records.
 
+## 7. The round-paper searcher, and what it shows about 85359
+
+`round_search.py` peels one number at a time, staying near the biggest
+that fits. How far from the top each known solution sits:
+
+| e | k (for d) | j (for c) | i (for b) |
+|---|---|---|---|
+| 144 | 11 | 4 | 0 |
+| 85359 | 77 | 0 | 0 |
+| 14132 | 64 | 376 | -1 (a is negative) |
+
+85359 is a perfect "tower": at every step the next number is exactly the
+biggest that fits. Its numbers are 55, 3183, 28969, 85282: each one dwarfs
+the one before.
+
+Under the lottery picture, a solution this lopsided should be rare, by a
+rough estimate around one in a thousand. It may simply be luck. But it is
+the one thing in this study so far that does not look like plain chance,
+and it is why a fast search near the poles is worth having.
+
+Blind test: with no hint, the searcher found 144 and 85359 in 83 seconds
+(all positive, e up to 100,000) and 14132 in 396 seconds (one negative,
+e up to 15,000).
+
 ## The plan
 
-1. Rebuild the known solutions with our own tools. **Done.**
+1. Rebuild the known solutions with our own tools. **Done, including a
+   blind test.**
 2. Search only favoured e (multiples of 11 and similar), for better odds
    per hour of computing.
 3. Aim at the partly searched zones, not past the frontier:
