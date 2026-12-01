@@ -76,7 +76,7 @@ that fits. How far from the top each known solution sits:
 
 | e | k (for d) | j (for c) | i (for b) |
 |---|---|---|---|
-| 144 | 11 | 4 | 0 |
+| 144 | 11 | 5 | 0 |
 | 85359 | 77 | 0 | 0 |
 | 14132 | 64 | 376 | -1 (a is negative) |
 
