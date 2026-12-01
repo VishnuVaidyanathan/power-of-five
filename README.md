@@ -83,6 +83,10 @@ The fourth (Braun, e = 1,956,878) is not covered yet. It has a large
 negative number that cancels against a positive one, which this peeling
 order does not reach.
 
+**Past the frontier.** A tower search of every e from 1.45 million to
+20 million found nothing new (see `FINDINGS.md`, section 8, and
+`runs/towers_1.45M_20M.json`).
+
 This is a targeted search, not a complete one. It looks only near the
 poles of the shape, so it can miss solutions that sit elsewhere.
 

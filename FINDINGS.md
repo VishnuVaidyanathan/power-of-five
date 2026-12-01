@@ -93,6 +93,32 @@ Blind test: with no hint, the searcher found 144 and 85359 in 83 seconds
 (all positive, e up to 100,000) and 14132 in 396 seconds (one negative,
 e up to 15,000).
 
+## 8. Tower search past the frontier: nothing found
+
+After an upgrade (correct at large sizes, about 4 times faster, with save
+and resume), the round-paper searcher was run past the frontier.
+
+- Range: every e from 1,450,000 to 20,000,000 (18.55 million values).
+- Net: k up to 100, c within 8 of the top, b within 4 of the top,
+  a positive or negative.
+- Time: about 72 minutes on a 2-core cloud machine.
+- Result: **no solution found.**
+
+The progress file is `runs/towers_1.45M_20M.json`. It lists every finished
+block, and there are no gaps.
+
+Checks made before trusting this:
+
+- Same results as the old version up to e = 100,000 (144 and 85359) and
+  with one negative up to 15,000 (144 and 14132).
+- Copies of 85359 placed at e = 8.5, 17 and 25.6 million were all found,
+  which shows the arithmetic is right at these sizes.
+
+What the result means: there is no tower-shaped solution like 85359 in
+this range. The net is narrow, so this says nothing about solutions of
+other shapes. It is mild evidence that 85359 being a perfect tower was
+luck, and not a sign that towers are favoured.
+
 ## The plan
 
 1. Rebuild the known solutions with our own tools. **Done, including a
