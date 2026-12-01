@@ -21,17 +21,18 @@ The idea
   This is a targeted search. It does not prove that nothing else exists.
 
 How the arithmetic stays exact
-  The numbers pass 10^30, too big for 64-bit whole numbers. Every quantity is
+  The numbers pass 10^33, too big for 64-bit whole numbers. Every quantity is
   tracked two ways: its last 64 bits (exact), and a long-float estimate of its
   size (about 19 good digits).
 
-  For the last step, the leftover L must equal a^5:
-    - if L is small, its last 64 bits ARE the number, so it is known exactly;
-    - if L is big, the estimate pins a down to within 1, and we try a-1, a, a+1.
-  A candidate passes when a^5 and L agree in their last 64 bits. Every
-  candidate is then confirmed with exact whole numbers before it is printed.
+  The two are then joined: the estimate supplies the upper part of the number
+  and the exact last 64 bits supply the lower part. As long as the estimate is
+  off by less than 2^63, the joined number is exactly right. That holds up to
+  about e = 200 million with k up to a few hundred.
 
-  The estimates are safe up to about e = 20 million with k up to 100.
+  The leftover L must equal a^5. We take the fifth root of the joined L, and
+  a candidate passes when a^5 and L agree in their last 64 bits. Every
+  candidate is then confirmed with exact whole numbers before it is printed.
 
 Save and resume
   With --state FILE the range is cut into blocks. Each finished block is
@@ -51,7 +52,7 @@ import time
 import numpy as np
 
 LD = np.longdouble
-TWO62 = LD(2) ** 62
+TWO64 = LD(2) ** 64
 
 
 def pow5(x):
@@ -75,11 +76,21 @@ def fifth(x):
     return x2 * x2 * x
 
 
+def join(low, est):
+    """Join an exact low part with an estimate to get the exact number.
+
+    low is the number's last 64 bits. est is within 2^63 of the true value.
+    The result is the true value, rounded only to long-float precision.
+    """
+    low_f = low.astype(LD)
+    high = np.rint((est - low_f) / TWO64)
+    return high * TWO64 + low_f
+
+
 def exact_root(L_low, L_est, ok):
     """Find a >= 0 with a^5 = L. Yields (index, a) for candidates to confirm."""
-    small = L_est < TWO62
-    L_val = np.where(small, L_low.astype(LD), L_est)
-    ok = ok & (L_est > -0.5)
+    L_val = join(L_low, L_est)
+    ok = ok & (L_val >= 0)
     a0 = np.rint(np.maximum(L_val, 0).astype(np.float64) ** 0.2).astype(np.int64)
     for da in (0, -1, 1):
         a = a0 + da
@@ -118,10 +129,9 @@ def search_range(e_lo, e_hi, k_min, k_max, c_depth, b_depth, neg):
         c = c_top - j
         ok_c = (c >= 1) & (c <= d)
         T_low = R_low - pow5(c.astype(np.uint64))
-        T_est = R_est - fifth(c.astype(LD))
-        ok_c &= T_est > -0.5
-        # when T is small its last 64 bits are the whole number, so use that
-        T_use = np.where(T_est < TWO62, T_low.astype(LD), T_est)
+        # join the estimate with the exact last 64 bits to get T exactly
+        T_use = join(T_low, R_est - fifth(c.astype(LD)))
+        ok_c &= T_use >= 0
         b_top = top(T_use)
 
         for i in range(-1, b_depth + 1):
@@ -141,6 +151,39 @@ def search_range(e_lo, e_hi, k_min, k_max, c_depth, b_depth, neg):
                     if 1 <= n < int(b[idx]):
                         confirm(-n, idx, b, c)
     return out
+
+
+def selftest(e_center, k_max, samples=20000, seed=1):
+    """Compare the joined numbers with exact whole-number arithmetic."""
+    rng = np.random.default_rng(seed)
+    e = rng.integers(e_center - 10**6, e_center + 10**6, samples).astype(np.int64)
+    k = rng.integers(1, k_max + 1, samples).astype(np.int64)
+    d = e - k
+    R_low = pow5(e.astype(np.uint64)) - pow5(d.astype(np.uint64))
+    ef, kf = e.astype(LD), k.astype(LD)
+    R_est = kf * (5 * ef**4 - 10 * ef**3 * kf + 10 * ef**2 * kf**2 - 5 * ef * kf**3 + kf**4)
+    c = top(R_est) - rng.integers(0, 9, samples)
+    T_low = R_low - pow5(c.astype(np.uint64))
+    T_use = join(T_low, R_est - fifth(c.astype(LD)))
+    b = top(T_use) - rng.integers(0, 5, samples)
+    L_low = T_low - pow5(b.astype(np.uint64))
+    L_val = join(L_low, T_use - fifth(b.astype(LD)))
+    worst_r = worst_t = worst_l = 0.0
+    for n in range(samples):
+        ee, dd, cc, bb = int(e[n]), int(d[n]), int(c[n]), int(b[n])
+        R = ee**5 - dd**5
+        T = R - cc**5
+        L = T - bb**5
+        worst_r = max(worst_r, abs(int(R_est[n]) - R))
+        worst_t = max(worst_t, abs(int(T_use[n]) - T) / max(abs(T), 1))
+        worst_l = max(worst_l, abs(int(L_val[n]) - L) / max(abs(L), 1))
+    print(f"self-test near e = {e_center:,}, k up to {k_max}, {samples:,} samples")
+    print(f"  size estimate of R is off by at most {worst_r:.3g}  (must stay below 2^63 = 9.2e18)")
+    print(f"  joined T: worst relative error {worst_t:.2g}")
+    print(f"  joined L: worst relative error {worst_l:.2g}")
+    good = worst_r < 2**62 and worst_t < 1e-17 and worst_l < 1e-17
+    print("  PASS" if good else "  FAIL")
+    return good
 
 
 def describe(sol):
@@ -174,7 +217,12 @@ if __name__ == "__main__":
     ap.add_argument("--jobs", type=int, default=1, help="how many processor cores to use")
     ap.add_argument("--state", help="file that remembers finished blocks, for resuming")
     ap.add_argument("--seconds", type=float, default=0, help="stop starting new blocks after this long")
+    ap.add_argument("--selftest", action="store_true", help="check the arithmetic near e-max and exit")
     args = ap.parse_args()
+
+    if args.selftest:
+        with np.errstate(over="ignore", invalid="ignore"):
+            raise SystemExit(0 if selftest(args.e_max, args.k_max) else 1)
 
     settings = {"k_min": args.k_min, "k_max": args.k_max, "c_depth": args.c_depth,
                 "b_depth": args.b_depth, "neg": args.neg}
