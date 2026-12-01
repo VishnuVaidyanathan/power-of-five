@@ -119,6 +119,26 @@ this range. The net is narrow, so this says nothing about solutions of
 other shapes. It is mild evidence that 85359 being a perfect tower was
 luck, and not a sign that towers are favoured.
 
+## 9. A look around e = 46 to 50 million: nothing found
+
+The arithmetic was first made exact for much larger sizes (up to about
+e = 200 million), and a self-test was added to prove it.
+
+| Run | Range | Net | Result |
+|---|---|---|---|
+| Standard | 46,000,000 to 50,000,000 | k up to 100, c within 8, b within 4 | nothing |
+| Wide, focus zone | 47,600,000 to 48,200,000 | k up to 200, c within 16, b within 6 | nothing |
+
+Both runs allow the last number to be negative. Both progress files are in
+`runs/` and have no gaps.
+
+Check inside the zone: a copy of 85359 planted at e = 47,801,040 was found,
+so the tool does work at this size.
+
+Note on the earlier run (section 8): the self-test shows the old size
+estimate would have been unreliable near 48 million, though it was safe
+for the range searched then (up to 20 million).
+
 ## The plan
 
 1. Rebuild the known solutions with our own tools. **Done, including a
