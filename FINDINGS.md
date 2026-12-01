@@ -1,0 +1,81 @@
+# Findings so far
+
+Written in plain words. Every number here was computed, not guessed.
+
+## 1. Near-misses behave like a lottery
+
+For every e from 5 to 1000 we found the four numbers whose fifth powers
+come closest to e^5 (`data/closest_misses_5_1000.csv`).
+
+- The only exact hit is 144, plus its copies 288, 432, 576, 720, 864.
+- The closest true miss: 512^5 + 543^5 + 612^5 + 634^5 = 770^5 + 31.
+- Half the misses land above e^5 and half below (501 against 489).
+- The typical gap is about 15 times e, in every stretch of e.
+- Odd or even, prime or not, multiple of 3 or 5: no kind of e gets closer.
+
+Control test: we ran the same search on "fake targets", numbers close to
+e^5 that are not fifth powers. Real and fake targets gave the same results.
+So a perfect fifth power does not attract near-misses.
+
+## 2. Near in value is not near in position
+
+A miss of 31 at e = 770 cannot be nudged into a hit. Changing any one of
+the four numbers by 1 moves the total by hundreds of billions. A close
+miss is a separate lottery ticket, not "almost a solution".
+
+## 3. Remainder puzzles
+
+Divide a fifth power by 11 and the remainder is only 0, +1 or -1.
+So an exact hit must balance: the signs of a, b, c, d add up to the sign
+of e. All four known solutions do.
+
+| e | signs of a, b, c, d | sign of e |
+|---|---|---|
+| 144 | +1, -1, 0, +1 | +1 |
+| 85359 | 0, +1, -1, -1 | -1 |
+| 14132 | 0, 0, 0, -1 | -1 |
+| 1956878 | +1, -1, +1, -1 | 0 |
+
+Other dividers give similar puzzles: 31 leaves only 0, ±1, ±5, ±6.
+Also, a + b + c + d - e always divides by 30.
+
+These puzzles tilt the odds a little. If e is a multiple of 11, the
+11 puzzle is about 2.7 times easier to pass.
+
+## 4. The face lens
+
+In three of the four known solutions, the biggest number d is within
+half a percent of e. Writing d = e - k gives k = 11, 77, 64 and 665.
+
+Among near-misses, no value of k gets closer than the others.
+
+## 5. Honest odds
+
+- Chance of an exact hit at a given e, from size alone: about 1 in 40 x e.
+- Expected all-positive solutions below 2.76 million: about 0.4 to 0.6.
+  Two are known there (144 and 85359).
+- Doubling the searched range costs about 8 times the work, for roughly
+  a 3 percent chance of one new solution.
+
+## 6. Speed of the face searcher (on a small cloud machine)
+
+| Size of e | Time for one face |
+|---|---|
+| 2,000 | about 1 thousandth of a second |
+| 20,000 | about 14 thousandths (30 with a negative allowed) |
+| 85,000 | about 0.4 seconds |
+
+At these speeds, a blind search of every face up to e = 20,000 and
+k = 50 would take about an hour and a half. The frontier is at millions,
+so this tool is for learning and testing ideas, not for breaking records.
+
+## The plan
+
+1. Rebuild the known solutions with our own tools. **Done.**
+2. Search only favoured e (multiples of 11 and similar), for better odds
+   per hour of computing.
+3. Aim at the partly searched zones, not past the frontier:
+   2.76 to 4 million (positive), 1.45 to 2 million (with a negative).
+4. Borrow computing: volunteer or shared machines.
+5. Alongside: look for a special curve inside the shape, starting from
+   the known solutions. This needs thinking, not computing.
