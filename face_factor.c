@@ -1,0 +1,366 @@
+/* face_factor.c  --  complete search of a face by factoring.
+
+   The face (e, k) is the set of solutions with d = e - k. On it
+
+        a^5 + b^5 + c^5 = G,      G = e^5 - d^5.
+
+   Idea. a^5 + b^5 is always divisible by x = a + b. So x divides
+   T = G - c^5. Turn that round: a prime p can divide x only when
+   c^5 = G (mod p), and that pins c to one or five places mod p.
+
+   So for one face:
+     1. c runs over the largest of the three numbers, (G/3)^(1/5) .. G^(1/5).
+     2. For every prime p up to the largest possible x, find the fifth
+        roots of G mod p and mark the c they hit (a sieve). After that we
+        know, for every c, all the primes below the limit that divide T.
+     3. For every c, build the divisors x of T that are the right size
+        (T^(1/5) <= x <= (16 T)^(1/5)) and have the right remainder mod 30
+        (a + b + c = k mod 30). For each x the pair (a, b) is forced:
+              ab = (5 x^2 - sqrt(5 x^4 + 20 T / x)) / 10.
+     4. Anything reported is checked again with exact whole numbers.
+
+   Nothing is assumed about the shape of a, b, c (positive numbers only),
+   so the face is searched completely.
+
+   Build:  gcc -O3 -march=native -o face_factor face_factor.c -lm
+   Run:    ./face_factor e_min e_max k_min k_max      prints "a b c d e"
+           ./face_factor selftest
+*/
+#include <math.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef unsigned __int128 u128;
+typedef uint64_t u64;
+typedef uint32_t u32;
+
+#define MAXF 26                 /* most distinct primes kept for one c */
+
+/* ---------- small arithmetic ---------- */
+
+static inline u64 mulmod(u64 a, u64 b, u64 p, double inv) {
+    u64 q = (u64)((double)a * (double)b * inv);
+    int64_t r = (int64_t)(a * b - q * p);
+    if (r < 0) r += p;
+    else if ((u64)r >= p) r -= p;
+    return (u64)r;
+}
+static inline u64 powmod(u64 a, u64 n, u64 p, double inv) {
+    u64 r = 1 % p;
+    while (n) {
+        if (n & 1) r = mulmod(r, a, p, inv);
+        a = mulmod(a, a, p, inv);
+        n >>= 1;
+    }
+    return r;
+}
+static inline u128 pow5(u64 x) { u128 y = (u128)x * x; return y * y * x; }
+
+static u64 root5_floor(u128 G) {             /* largest r with r^5 <= G */
+    u64 r = (u64)powl((long double)G, 0.2L);
+    while (r > 0 && pow5(r) > G) r--;
+    while (pow5(r + 1) <= G) r++;
+    return r;
+}
+static u64 isqrt128(u128 D) {                /* floor of the square root */
+    u64 s = (u64)sqrtl((long double)D);
+    while ((u128)s * s > D) s--;
+    while ((u128)(s + 1) * (s + 1) <= D) s++;
+    return s;
+}
+
+/* ---------- primes and what is needed to take fifth roots ---------- */
+
+static u32 NPR, *PR;            /* the primes */
+static double *PINV;            /* 1 / p */
+static unsigned char *KIND;     /* 0: one root   1: p = 1 mod 5   2: p = 1 mod 25 */
+static u32 *EXPO;               /* exponent that gives a fifth root */
+static u32 *ZETA;               /* a number of order 5 mod p (kinds 1, 2) */
+static u32 *ETA, *TT, *S5, *MM; /* kind 2 only */
+
+static void build_primes(u32 limit) {
+    unsigned char *comp = calloc(limit + 1, 1);
+    u32 n = 0;
+    for (u32 i = 2; i <= limit; i++) {
+        if (!comp[i]) { n++; for (u64 j = (u64)i * i; j <= limit; j += i) comp[j] = 1; }
+    }
+    PR = malloc(n * sizeof(u32)); PINV = malloc(n * sizeof(double));
+    KIND = malloc(n); EXPO = malloc(n * sizeof(u32)); ZETA = calloc(n, sizeof(u32));
+    ETA = calloc(n, sizeof(u32)); TT = calloc(n, sizeof(u32));
+    S5 = calloc(n, sizeof(u32)); MM = calloc(n, sizeof(u32));
+    NPR = 0;
+    for (u32 p = 2; p <= limit; p++) {
+        if (comp[p]) continue;
+        u32 i = NPR++;
+        double inv = 1.0 / p;
+        PR[i] = p; PINV[i] = inv;
+        u32 t = p - 1, s5 = 1;
+        while (t % 5 == 0) { t /= 5; s5 *= 5; }
+        if (s5 == 1) KIND[i] = 0;
+        else if (s5 == 5) KIND[i] = 1;
+        else KIND[i] = 2;
+        u32 m = 0;                                  /* 5 * alpha = 1 + t * m */
+        while ((1 + (u64)t * m) % 5) m++;
+        EXPO[i] = (u32)((1 + (u64)t * m) / 5);
+        if (KIND[i]) {
+            for (u64 h = 2;; h++) {                 /* eta generates the 5-part */
+                u64 eta = powmod(h, t, p, inv);
+                u64 z = powmod(eta, s5 / 5, p, inv);
+                if (z != 1) { ETA[i] = (u32)eta; ZETA[i] = (u32)z; break; }
+            }
+            TT[i] = t; S5[i] = s5; MM[i] = m % s5;
+        }
+    }
+    free(comp);
+}
+
+/* Fifth roots of g mod the i-th prime. Returns how many (0, 1 or 5). */
+static inline int roots5(u32 i, u64 g, u64 *out) {
+    u64 p = PR[i];
+    double inv = PINV[i];
+    if (g == 0) { out[0] = 0; return 1; }
+    if (KIND[i] == 0) { out[0] = powmod(g, EXPO[i], p, inv); return 1; }
+    if (powmod(g, (p - 1) / 5, p, inv) != 1) return 0;
+    u64 r = powmod(g, EXPO[i], p, inv);
+    if (KIND[i] == 2) {
+        u64 gt = powmod(g, TT[i], p, inv);          /* = eta^(5 j) for some j */
+        u64 eta5 = powmod(ETA[i], 5, p, inv), w = 1;
+        u32 j = 0;
+        while (w != gt) { w = mulmod(w, eta5, p, inv); j++; }
+        u64 back = (S5[i] - ((u64)j * MM[i]) % S5[i]) % S5[i];
+        r = mulmod(r, powmod(ETA[i], back, p, inv), p, inv);
+    }
+    for (int k = 0; k < 5; k++) { out[k] = r; r = mulmod(r, ZETA[i], p, inv); }
+    return 5;
+}
+
+/* ---------- remainder tests that need no searching ---------- */
+
+#define NM 6
+static const int MOD[NM] = {11, 25, 31, 41, 61, 71};
+static unsigned char FIFTH[NM][71], TWO[NM][71], THREE[NM][71];
+
+static void build_tables(void) {
+    for (int t = 0; t < NM; t++) {
+        int m = MOD[t];
+        for (int a = 0; a < m; a++) {
+            int v = 1; for (int j = 0; j < 5; j++) v = v * a % m;
+            FIFTH[t][a] = (unsigned char)v;
+        }
+        for (int a = 0; a < m; a++) for (int b = 0; b < m; b++)
+            TWO[t][(FIFTH[t][a] + FIFTH[t][b]) % m] = 1;
+        for (int r = 0; r < m; r++) if (TWO[t][r]) for (int c = 0; c < m; c++)
+            THREE[t][(r + FIFTH[t][c]) % m] = 1;
+    }
+}
+
+/* ---------- the search of one value G ---------- */
+
+static u32 *CNT;                 /* per c: how many primes found */
+static u32 (*LIST)[MAXF];        /* per c: the primes */
+static u64 CAP;
+
+typedef void (*report_fn)(u64 a, u64 b, u64 c, void *ctx);
+
+static struct {
+    u128 T; u64 c, xlo, xhi; int want; int nf;
+    u64 pf[MAXF]; int ex[MAXF];
+    report_fn report; void *ctx;
+    u64 tried;
+} W;
+
+static void try_x(u64 x) {
+    if (x < W.xlo) return;
+    if (W.want >= 0 && (int)(x % 30) != W.want) return;
+    W.tried++;
+    u128 x2 = (u128)x * x;
+    u128 D = 5 * x2 * x2 + 20 * (W.T / x);
+    u64 s = isqrt128(D);
+    if ((u128)s * s != D) return;
+    if ((u128)s > 5 * x2) return;
+    u128 num = 5 * x2 - s;
+    if (num % 10) return;
+    u128 q = num / 10;
+    if (4 * q > x2) return;
+    u128 m2 = x2 - 4 * q;
+    u64 m = isqrt128(m2);
+    if ((u128)m * m != m2 || ((x - m) & 1)) return;
+    u64 a = (x - m) / 2, b = (x + m) / 2;
+    if (a < 1 || b > W.c) return;                 /* c is the largest */
+    if (pow5(a) + pow5(b) != W.T) return;
+    W.report(a, b, W.c, W.ctx);
+}
+static void divisors(int i, u64 x) {
+    if (i == W.nf) { try_x(x); return; }
+    divisors(i + 1, x);
+    for (int j = 0; j < W.ex[i]; j++) {
+        if (x > W.xhi / W.pf[i]) return;
+        x *= W.pf[i];
+        divisors(i + 1, x);
+    }
+}
+
+/* All a <= b <= c, positive, with a^5 + b^5 + c^5 = G.
+   want30 = remainder of a + b + c mod 30, or -1 for no such demand. */
+static void search_G(u128 G, int want30, report_fn report, void *ctx,
+                     u64 *n_c, u64 *n_x) {
+    u64 top = root5_floor(G);
+    u64 cmin = root5_floor(G / 3);
+    if (3 * pow5(cmin) < G) cmin++;
+    if (cmin > top) return;
+    u64 L = top - cmin + 1;
+    if (L > CAP) { fprintf(stderr, "face too large for the tables\n"); exit(3); }
+    u64 xmax = 2 * top;
+    memset(CNT, 0, L * sizeof(u32));
+
+    u64 ghi = (u64)(G >> 64), glo = (u64)G;
+    for (u32 i = 0; i < NPR && PR[i] <= xmax; i++) {
+        u64 p = PR[i];
+        u64 two64 = (((u64)1 << 63) % p) * 2 % p;
+        u64 g = (mulmod(ghi % p, two64, p, PINV[i]) + glo % p) % p;
+        u64 r[5];
+        int nr = roots5(i, g, r);
+        u64 cm = cmin % p;
+        for (int k = 0; k < nr; k++) {
+            u64 off = r[k] >= cm ? r[k] - cm : r[k] + p - cm;
+            for (; off < L; off += p)
+                if (CNT[off] < MAXF) LIST[off][CNT[off]++] = (u32)p;
+        }
+    }
+
+    W.report = report; W.ctx = ctx;
+    for (u64 off = 0; off < L; off++) {
+        u64 c = cmin + off;
+        u128 T = G - pow5(c);
+        if (T < 2) continue;
+        int ok = 1;
+        for (int t = 0; t < NM && ok; t++)
+            ok = TWO[t][(int)(T % (u64)MOD[t])];
+        if (!ok) continue;
+        (*n_c)++;
+        W.T = T; W.c = c; W.nf = 0;
+        W.xlo = root5_floor(T); if (pow5(W.xlo) < T) W.xlo++;
+        W.xhi = root5_floor(16 * T);
+        if (W.xhi > 2 * c) W.xhi = 2 * c;
+        W.want = want30 < 0 ? -1 : (int)(((want30 - (int)(c % 30)) % 30 + 30) % 30);
+        u128 rest = T;
+        for (u32 j = 0; j < CNT[off]; j++) {
+            u64 p = LIST[off][j];
+            int e = 0;
+            while (rest % p == 0) { rest /= p; e++; }
+            if (e) { W.pf[W.nf] = p; W.ex[W.nf] = e; W.nf++; }
+        }
+        u64 before = W.tried;
+        divisors(0, 1);
+        *n_x += W.tried - before;
+    }
+}
+
+/* ---------- the two ways to run ---------- */
+
+static void print_solution(u64 a, u64 b, u64 c, void *ctx) {
+    u64 *ed = ctx;
+    printf("%llu %llu %llu %llu %llu\n", (unsigned long long)a, (unsigned long long)b,
+           (unsigned long long)c, (unsigned long long)ed[1], (unsigned long long)ed[0]);
+    fflush(stdout);
+}
+
+static u64 HIT[3]; static int NHIT;
+static void catch_solution(u64 a, u64 b, u64 c, void *ctx) {
+    u64 *want = ctx;
+    if (a == want[0] && b == want[1] && c == want[2]) NHIT++;
+    (void)HIT;
+}
+
+static u64 rnd_state = 88172645463325252ULL;
+static u64 rnd(void) { rnd_state ^= rnd_state << 13; rnd_state ^= rnd_state >> 7; rnd_state ^= rnd_state << 17; return rnd_state; }
+
+static void setup(u64 top_max) {
+    CAP = top_max + 16;
+    build_primes((u32)(2 * top_max + 16));
+    build_tables();
+    CNT = malloc(CAP * sizeof(u32));
+    LIST = malloc(CAP * sizeof(*LIST));
+}
+
+int main(int argc, char **argv) {
+    if (argc == 2 && !strcmp(argv[1], "selftest")) {
+        u64 big = 1200000;
+        setup(big);
+        /* 1. every fifth root is a true fifth root, and none is missed (small primes) */
+        u64 bad = 0;
+        for (u32 i = 0; i < NPR && PR[i] < 3000; i++) {
+            u64 p = PR[i];
+            for (u64 g = 0; g < p; g++) {
+                u64 r[5]; int nr = roots5(i, g, r);
+                int truth = 0;
+                for (u64 c = 0; c < p; c++) if (powmod(c, 5, p, PINV[i]) == g) truth++;
+                if (truth != nr) bad++;
+                for (int k = 0; k < nr; k++) if (powmod(r[k], 5, p, PINV[i]) != g) bad++;
+            }
+        }
+        for (u32 i = 0; i < NPR; i++) {              /* all primes, random g */
+            u64 p = PR[i], c = rnd() % p, g = powmod(c, 5, p, PINV[i]);
+            u64 r[5]; int nr = roots5(i, g, r), seen = 0;
+            for (int k = 0; k < nr; k++) {
+                if (powmod(r[k], 5, p, PINV[i]) != g) bad++;
+                if (r[k] == c) seen = 1;
+            }
+            if (!seen) bad++;
+        }
+        printf("fifth roots: %u primes checked, %llu errors\n", NPR, (unsigned long long)bad);
+        /* 2. planted triples of every size must be found again */
+        int tests = 0, missed = 0;
+        u64 sizes[] = {50, 400, 3000, 20000, 150000, 1000000};
+        for (int s = 0; s < 6; s++) {
+            int reps = s < 4 ? 400 : (s == 4 ? 150 : 40);
+            for (int t = 0; t < reps; t++) {
+                u64 v[3];
+                for (int j = 0; j < 3; j++) v[j] = 1 + rnd() % sizes[s];
+                if (t % 5 == 0) v[1] = v[0];                    /* equal numbers */
+                if (t % 7 == 0) v[0] = 1 + rnd() % 30;          /* one tiny number */
+                for (int i = 0; i < 3; i++) for (int j = i + 1; j < 3; j++)
+                    if (v[j] < v[i]) { u64 x = v[i]; v[i] = v[j]; v[j] = x; }
+                u128 G = pow5(v[0]) + pow5(v[1]) + pow5(v[2]);
+                int want = (t % 3 == 0) ? -1 : (int)((v[0] + v[1] + v[2]) % 30);
+                u64 nc = 0, nx = 0;
+                NHIT = 0;
+                search_G(G, want, catch_solution, v, &nc, &nx);
+                tests++;
+                if (NHIT != 1) missed++;
+            }
+        }
+        printf("planted triples: %d tried, %d missed\n", tests, missed);
+        printf("%s\n", (bad == 0 && missed == 0) ? "PASS" : "FAIL");
+        return (bad == 0 && missed == 0) ? 0 : 1;
+    }
+    if (argc != 5) {
+        fprintf(stderr, "usage: face_factor e_min e_max k_min k_max | selftest\n");
+        return 2;
+    }
+    u64 e_min = strtoull(argv[1], 0, 10), e_max = strtoull(argv[2], 0, 10);
+    u64 k_min = strtoull(argv[3], 0, 10), k_max = strtoull(argv[4], 0, 10);
+    if (e_max >= 40000000ULL) { fprintf(stderr, "range too large for 128-bit arithmetic\n"); return 3; }
+    u64 kk = k_max < e_max ? k_max : e_max - 1;
+    u128 Gmax = pow5(e_max) - pow5(e_max - kk);
+    setup(root5_floor(Gmax) + 2);
+    u64 faces = 0, kept = 0, n_c = 0, n_x = 0;
+    for (u64 e = e_min; e <= e_max; e++) {
+        for (u64 k = k_min; k <= k_max && k < e; k++) {
+            u64 ed[2] = {e, e - k};
+            u128 G = pow5(e) - pow5(e - k);
+            faces++;
+            int ok = 1;
+            for (int t = 0; t < NM && ok; t++) ok = THREE[t][(int)(G % (u64)MOD[t])];
+            if (!ok) continue;
+            kept++;
+            search_G(G, (int)(k % 30), print_solution, ed, &n_c, &n_x);
+        }
+    }
+    printf("DONE faces=%llu searched=%llu c_tested=%llu x_tested=%llu\n",
+           (unsigned long long)faces, (unsigned long long)kept,
+           (unsigned long long)n_c, (unsigned long long)n_x);
+    return 0;
+}
