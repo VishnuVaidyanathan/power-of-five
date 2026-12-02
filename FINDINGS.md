@@ -169,6 +169,44 @@ Checks before trusting it:
   20 million (now 4 minutes, was 72), and nothing from 46 to 50 million.
   The progress files are `runs/check_c_*.json`.
 
+## 11. Four shapes, and a search to 100 million: nothing found
+
+The C searcher now covers four shapes. After d = e - k, the number c may
+sit just below the biggest that fits (undershoot) or just above it
+(overshoot). The same choice is made again for b.
+
+| c | b | Shape | In whole numbers |
+|---|---|---|---|
+| below | below | plain tower | e^5 = d^5 + c^5 + b^5 + a^5 |
+| below | above | one small negative | e^5 = d^5 + c^5 + b^5 - a^5 |
+| above | below | two negatives | e^5 = d^5 + c^5 - b^5 - a^5 |
+| above | above | cancelling pair | e^5 = d^5 + c^5 - b^5 + a^5 |
+
+**Braun's solution is not a thin shape.** Its k is 665, its cancelling
+pair differs by 9,010, and its numbers sit hundreds of thousands of steps
+from the top. A net wide enough to hold it would need about 10^22 checks.
+So no affordable net can find it blind, and it could not be used as the
+test for the new shapes.
+
+**How the new shapes were tested instead.** No known fifth-power solution
+has an overshoot shape, so there was nothing to rediscover. The C program
+was built for cubes (power 3), where solutions of every shape are common,
+and compared with `reference_net.py`, a slow plain version with no
+shortcuts. They agreed on every solution in six test runs, more than
+13,000 solutions in the largest, with thousands in each of the four
+shapes. For fifth powers they agree as well.
+
+**The search.** All four shapes, with k up to 100, c within 8 of the top
+(either side), b within 4 of the top (either side):
+
+| Range | Result |
+|---|---|
+| 2 to 1,450,000 | only 144 and 85359, as the full searches by others say |
+| 1,450,001 to 100,000,000 | nothing |
+
+Time: about 40 minutes for the 98.55 million values of e. Progress files:
+`runs/shapes_2_1.45M.json` and `runs/shapes_1.45M_100M.json`, no gaps.
+
 ## The plan
 
 1. Rebuild the known solutions with our own tools. **Done, including a
