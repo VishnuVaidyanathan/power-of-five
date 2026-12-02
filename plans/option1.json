@@ -1,0 +1,208 @@
+{
+ "about": "Option 1: the cheap nets, pushed up to e = 380 million (the d net stops at 140 million, the limit of exact 128-bit arithmetic for k up to 5500).",
+ "shards": [
+  {
+   "name": "shapes_100M_140M",
+   "e_min": 100000001,
+   "e_max": 140000000,
+   "block": 200000,
+   "extra": "--n-depth 4 --o-depth 8"
+  },
+  {
+   "name": "shapes_140M_180M",
+   "e_min": 140000001,
+   "e_max": 180000000,
+   "block": 200000,
+   "extra": "--n-depth 4 --o-depth 8"
+  },
+  {
+   "name": "shapes_180M_220M",
+   "e_min": 180000001,
+   "e_max": 220000000,
+   "block": 200000,
+   "extra": "--n-depth 4 --o-depth 8"
+  },
+  {
+   "name": "shapes_220M_260M",
+   "e_min": 220000001,
+   "e_max": 260000000,
+   "block": 200000,
+   "extra": "--n-depth 4 --o-depth 8"
+  },
+  {
+   "name": "shapes_260M_300M",
+   "e_min": 260000001,
+   "e_max": 300000000,
+   "block": 200000,
+   "extra": "--n-depth 4 --o-depth 8"
+  },
+  {
+   "name": "shapes_300M_340M",
+   "e_min": 300000001,
+   "e_max": 340000000,
+   "block": 200000,
+   "extra": "--n-depth 4 --o-depth 8"
+  },
+  {
+   "name": "shapes_340M_380M",
+   "e_min": 340000001,
+   "e_max": 380000000,
+   "block": 200000,
+   "extra": "--n-depth 4 --o-depth 8"
+  },
+  {
+   "name": "m55_ab_10M_47M",
+   "e_min": 10000001,
+   "e_max": 47000000,
+   "block": 200000,
+   "extra": "--who ab --c-depth 64 --o-depth 64"
+  },
+  {
+   "name": "m55_ab_47M_84M",
+   "e_min": 47000001,
+   "e_max": 84000000,
+   "block": 200000,
+   "extra": "--who ab --c-depth 64 --o-depth 64"
+  },
+  {
+   "name": "m55_ab_84M_121M",
+   "e_min": 84000001,
+   "e_max": 121000000,
+   "block": 200000,
+   "extra": "--who ab --c-depth 64 --o-depth 64"
+  },
+  {
+   "name": "m55_ab_121M_158M",
+   "e_min": 121000001,
+   "e_max": 158000000,
+   "block": 200000,
+   "extra": "--who ab --c-depth 64 --o-depth 64"
+  },
+  {
+   "name": "m55_ab_158M_195M",
+   "e_min": 158000001,
+   "e_max": 195000000,
+   "block": 200000,
+   "extra": "--who ab --c-depth 64 --o-depth 64"
+  },
+  {
+   "name": "m55_ab_195M_232M",
+   "e_min": 195000001,
+   "e_max": 232000000,
+   "block": 200000,
+   "extra": "--who ab --c-depth 64 --o-depth 64"
+  },
+  {
+   "name": "m55_ab_232M_269M",
+   "e_min": 232000001,
+   "e_max": 269000000,
+   "block": 200000,
+   "extra": "--who ab --c-depth 64 --o-depth 64"
+  },
+  {
+   "name": "m55_ab_269M_306M",
+   "e_min": 269000001,
+   "e_max": 306000000,
+   "block": 200000,
+   "extra": "--who ab --c-depth 64 --o-depth 64"
+  },
+  {
+   "name": "m55_ab_306M_343M",
+   "e_min": 306000001,
+   "e_max": 343000000,
+   "block": 200000,
+   "extra": "--who ab --c-depth 64 --o-depth 64"
+  },
+  {
+   "name": "m55_ab_343M_380M",
+   "e_min": 343000001,
+   "e_max": 380000000,
+   "block": 200000,
+   "extra": "--who ab --c-depth 64 --o-depth 64"
+  },
+  {
+   "name": "m55_c_10M_47M",
+   "e_min": 10000001,
+   "e_max": 47000000,
+   "block": 200000,
+   "extra": "--who c --c-depth 440 --o-depth 440 --b-depth 4 --n-depth 4"
+  },
+  {
+   "name": "m55_c_47M_84M",
+   "e_min": 47000001,
+   "e_max": 84000000,
+   "block": 200000,
+   "extra": "--who c --c-depth 440 --o-depth 440 --b-depth 4 --n-depth 4"
+  },
+  {
+   "name": "m55_c_84M_121M",
+   "e_min": 84000001,
+   "e_max": 121000000,
+   "block": 200000,
+   "extra": "--who c --c-depth 440 --o-depth 440 --b-depth 4 --n-depth 4"
+  },
+  {
+   "name": "m55_c_121M_158M",
+   "e_min": 121000001,
+   "e_max": 158000000,
+   "block": 200000,
+   "extra": "--who c --c-depth 440 --o-depth 440 --b-depth 4 --n-depth 4"
+  },
+  {
+   "name": "m55_c_158M_195M",
+   "e_min": 158000001,
+   "e_max": 195000000,
+   "block": 200000,
+   "extra": "--who c --c-depth 440 --o-depth 440 --b-depth 4 --n-depth 4"
+  },
+  {
+   "name": "m55_c_195M_232M",
+   "e_min": 195000001,
+   "e_max": 232000000,
+   "block": 200000,
+   "extra": "--who c --c-depth 440 --o-depth 440 --b-depth 4 --n-depth 4"
+  },
+  {
+   "name": "m55_c_232M_269M",
+   "e_min": 232000001,
+   "e_max": 269000000,
+   "block": 200000,
+   "extra": "--who c --c-depth 440 --o-depth 440 --b-depth 4 --n-depth 4"
+  },
+  {
+   "name": "m55_c_269M_306M",
+   "e_min": 269000001,
+   "e_max": 306000000,
+   "block": 200000,
+   "extra": "--who c --c-depth 440 --o-depth 440 --b-depth 4 --n-depth 4"
+  },
+  {
+   "name": "m55_c_306M_343M",
+   "e_min": 306000001,
+   "e_max": 343000000,
+   "block": 200000,
+   "extra": "--who c --c-depth 440 --o-depth 440 --b-depth 4 --n-depth 4"
+  },
+  {
+   "name": "m55_c_343M_380M",
+   "e_min": 343000001,
+   "e_max": 380000000,
+   "block": 200000,
+   "extra": "--who c --c-depth 440 --o-depth 440 --b-depth 4 --n-depth 4"
+  },
+  {
+   "name": "m55_d_10M_75M",
+   "e_min": 10000001,
+   "e_max": 75000000,
+   "block": 200000,
+   "extra": "--who d --k-max 5500 --c-depth 8 --o-depth 8 --b-depth 4 --n-depth 4"
+  },
+  {
+   "name": "m55_d_75M_140M",
+   "e_min": 75000001,
+   "e_max": 140000000,
+   "block": 200000,
+   "extra": "--who d --k-max 5500 --c-depth 8 --o-depth 8 --b-depth 4 --n-depth 4"
+  }
+ ]
+}

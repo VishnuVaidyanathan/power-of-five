@@ -1,0 +1,84 @@
+# Runs the long searches on GitHub's machines.
+#
+# The work to do is listed in plans/*.json. Each piece saves its progress in
+# runs/gh_<name>.json, so a piece that is stopped simply carries on next time.
+# Starts when a plan changes, every six hours (does nothing once all is
+# finished), or by hand from the Actions tab.
+name: search
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["plans/**", ".github/workflows/search.yml"]
+  schedule:
+    - cron: "17 */6 * * *"
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: search
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      todo: ${{ steps.list.outputs.todo }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: |
+          echo "todo=$(python3 ci_matrix.py)" >> "$GITHUB_OUTPUT"
+          python3 ci_matrix.py --report >> "$GITHUB_STEP_SUMMARY"
+
+  search:
+    needs: plan
+    if: needs.plan.outputs.todo != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        piece: ${{ fromJson(needs.plan.outputs.todo) }}
+    name: ${{ matrix.piece.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test the searcher
+        run: |
+          gcc -O3 -march=native -o round_search round_search.c -lm
+          ./round_search selftest | tail -1
+      - name: Search
+        run: |
+          python3 run_search.py --e-min ${{ matrix.piece.e_min }} --e-max ${{ matrix.piece.e_max }} \
+            --block ${{ matrix.piece.block }} ${{ matrix.piece.extra }} \
+            --jobs "$(nproc)" --seconds 17400 \
+            --state "runs/gh_${{ matrix.piece.name }}.json" | tee out.txt
+          tail -4 out.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Save progress
+        if: always()
+        run: |
+          f="runs/gh_${{ matrix.piece.name }}.json"
+          [ -f "$f" ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$f"
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Search progress: ${{ matrix.piece.name }}"
+          for try in $(seq 1 12); do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            sleep $((RANDOM % 20 + 5))
+          done
+          exit 1
+      - name: Raise an issue if something new was found
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if grep -q "^FOUND .*\[primitive\]" out.txt 2>/dev/null; then
+            grep "^FOUND " out.txt > body.txt
+            gh issue create --title "Search found a solution in ${{ matrix.piece.name }}" --body-file body.txt
+          fi
