@@ -292,6 +292,41 @@ Results:
 
 Progress files: `runs/m55_*.json`, all complete with no gaps.
 
+## 14. The pair lens, and Elkies's move applied to fifth powers
+
+Write the four numbers as two pairs, each by its sum and difference
+(sums s and u, differences m and n). Then
+
+    s(s^4 + 10 s^2 m^2 + 5 m^4) + u(u^4 + 10 u^2 n^2 + 5 n^4) = 16 e^5
+
+For 144: the pairs (27, 84) and (110, 133) have sums 111 and 243 and
+differences 57 and 23.
+
+The differences appear only as m^2, m^4, n^2, n^4. This is the same thing
+Elkies used for fourth powers, where z appears only as z^4 = (z^2)^2.
+
+- Elkies: one squared unknown. Replace it, get a simple curve, and the
+  demand "it must be a square" turns that into an elliptic curve.
+- Here: two squared unknowns. Replace one (N = n^2) and, with s, u and e
+  held fixed, we get an elliptic curve in m straight away. The demand
+  "N must be a square" is then one demand too many.
+
+So in its own lens the fifth-power problem sits exactly one step above
+Elkies's problem.
+
+**Experiment** (`common/pair_curves.py`). Each known solution gives six
+such elliptic curves (three ways to pair, two choices of which pair keeps
+its difference). On each curve we made new fraction points with the
+"parabola trick" (a parabola through three known points meets the curve
+in one more fraction point), and tested the last demand on every one.
+
+- 144: 80 new points across its six curves. None met the demand.
+- 85359: 24 new points on the three curves finished. None met it.
+
+The curves do have endless fraction points, so the machine runs. The
+points just never satisfy the extra demand. The simplest new point on
+144's first curve already has a 21-digit numerator, and its N is negative.
+
 ## The plan
 
 1. Rebuild the known solutions with our own tools. **Done, including a
