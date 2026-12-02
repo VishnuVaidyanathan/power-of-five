@@ -257,6 +257,41 @@ Also forced: a + b + c + d - e divides by 30.
 Beyond those, the four solutions look unrelated: no line, no strong
 contact, no simple flat rule joins them.
 
+## 13. The multiple-of-55 search: nothing new
+
+The idea: three of the four known solutions contain a multiple of 55. So
+we ask for one, and spend the saving on a wider net.
+
+| Net | Which number is the multiple of 55 | What becomes wider |
+|---|---|---|
+| d net | d | k up to 5,500 (was 100) |
+| c net | c | c within 440 of the top, either side (was 8) |
+| a-or-b net | a or b | c within 64, and b completely free |
+
+The a-or-b net is the strong one. If a is a multiple of 55, then a^5
+leaves nothing when divided by 5^5 and by 11^5. So b^5 must leave exactly
+what T leaves. That pins b down to at most five candidates below 100
+million, whatever its size. So b needs no depth limit at all.
+
+Checks:
+
+- Self-test of that method on 266,458 made-up pairs: none missed.
+- Agreement with the plain reference, including on cubes for the d and
+  c nets.
+- Blind on the fully known range (2 to 1.45 million): the a-or-b net
+  finds 85359, the c net finds 144, and nothing else turns up.
+- The d net found a copy of 85359 (multiplied by 55) at e = 4,694,745,
+  which shows it works at large sizes.
+
+Results:
+
+| Range | d net | c net | a-or-b net |
+|---|---|---|---|
+| 1.45 to 10 million | nothing new | nothing | nothing |
+| 46 to 50 million | nothing | nothing | nothing |
+
+Progress files: `runs/m55_*.json`, all complete with no gaps.
+
 ## The plan
 
 1. Rebuild the known solutions with our own tools. **Done, including a
