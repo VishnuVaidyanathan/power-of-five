@@ -207,6 +207,56 @@ shapes. For fifth powers they agree as well.
 Time: about 40 minutes for the 98.55 million values of e. Progress files:
 `runs/shapes_2_1.45M.json` and `runs/shapes_1.45M_100M.json`, no gaps.
 
+## 12. What the four known solutions have in common
+
+Scripts are in `common/`.
+
+**Three things are forced, for every solution, known or not.**
+Among the five numbers a, b, c, d, e:
+
+- at least one is even
+- at least one is a multiple of 5
+- at least one is a multiple of 11
+
+Reason for 11: a fifth power leaves 0, +1 or -1 when divided by 11. Four
+numbers that each leave +1 or -1 add up to an even number, which can never
+match +1 or -1. So a 0 is needed somewhere. The case of 5 is the same idea
+using division by 25.
+
+Who carries these in the known solutions:
+
+| e | multiple of 5 | multiple of 11 |
+|---|---|---|
+| 144 | 110 | 110 |
+| 85359 | 55 | 55 |
+| 14132 | 220 | 220, 5027, 6237 |
+| 1956878 | 719115 | 1956878 |
+
+In three of the four, one number carries both (a multiple of 55).
+That part is not forced. With four examples it may be chance.
+
+Also forced: a + b + c + d - e divides by 30.
+
+**No curve of the simplest kind connects them.**
+
+- Straight lines. A line through two solutions meets the shape in three
+  more points. We drew every such line: 720 between different solutions,
+  476 between a solution and a rearranged copy of itself, and 5,480 from a
+  solution to a trivial point. Not one landed on a new solution.
+- Lines of strongest contact. At each solution there are six special lines
+  that hug the shape so closely that they would hand over a new solution
+  for free. For all four solutions, these six lines are tied together by
+  one equation of degree 6 that does not break up, so none of them is a
+  usable line.
+- A flat relation. We looked for a rule like "p a + q b + r c + s d = t e"
+  with small p, q, r, s, t that all four obey, in every arrangement
+  (1,728,000 of them). The simplest one found has coefficients of 11
+  digits. So there is no simple flat rule.
+
+**What this means.** The only things all four share are the forced ones.
+Beyond those, the four solutions look unrelated: no line, no strong
+contact, no simple flat rule joins them.
+
 ## The plan
 
 1. Rebuild the known solutions with our own tools. **Done, including a

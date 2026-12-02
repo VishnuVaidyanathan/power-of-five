@@ -34,6 +34,7 @@ What has been fully searched (Braun, 2026, arXiv 2603.05549):
 | `round_search.py` | The plain-tower search in Python. Slower, kept as a second opinion. |
 | `reference_net.py` | A slow, plain version of all four shapes, used to test the C program. |
 | `data/closest_misses_5_1000.csv` | The closest miss for every e from 5 to 1000. |
+| `common/` | Scripts that look for what the four known solutions share. |
 | `FINDINGS.md` | What we have learned so far, in plain words. |
 
 ## How to run
