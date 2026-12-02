@@ -1,2 +1,4 @@
 __pycache__/
 *.pyc
+round_search
+*.tmp

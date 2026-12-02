@@ -139,6 +139,36 @@ Note on the earlier run (section 8): the self-test shows the old size
 estimate would have been unreliable near 48 million, though it was safe
 for the range searched then (up to 20 million).
 
+## 10. The C version
+
+`round_search.c` does the same search with exact 128-bit whole numbers,
+and `run_search.py` drives it.
+
+Speed on the same 2-core cloud machine:
+
+| Version | Values of e per second |
+|---|---|
+| Python | about 3,300 |
+| C | about 80,000 |
+
+So the C version is about 24 times faster. It is exact up to about
+e = 450 million (with k up to 100), and it refuses to run past its limit.
+
+What makes it fast: the remainder puzzles are applied 64 choices at a
+time, and they are applied twice. First on T, to skip a choice of c before
+any root is taken. Then on the last leftover, so that only about 1 in
+8,000 needs the exact root test.
+
+Checks before trusting it:
+
+- A simpler C build with no shortcuts gave exactly the same internal
+  counts on three test ranges.
+- It finds 144, 85359 and 14132 blind, and the planted copies of 85359
+  at 8.5 and 47.8 million.
+- It repeated the two earlier searches and agreed: nothing from 1.45 to
+  20 million (now 4 minutes, was 72), and nothing from 46 to 50 million.
+  The progress files are `runs/check_c_*.json`.
+
 ## The plan
 
 1. Rebuild the known solutions with our own tools. **Done, including a

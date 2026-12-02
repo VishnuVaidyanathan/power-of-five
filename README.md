@@ -29,7 +29,9 @@ What has been fully searched (Braun, 2026, arXiv 2603.05549):
 | `verify_known.py` | Checks the four known solutions by exact arithmetic. |
 | `closest_miss.py` | For each e, finds the four numbers that come closest. |
 | `face_search.py` | Searches one face at a time, completely. Slow but thorough. |
-| `round_search.py` | The round-paper searcher. Peels one number at a time, staying near the poles. Very fast. |
+| `round_search.c` | The round-paper searcher in C. Exact 128-bit numbers. This is the fast one. |
+| `run_search.py` | Runs the C searcher: builds it, splits the work, saves progress, confirms results. |
+| `round_search.py` | The same search in Python. Slower, kept as a second opinion to check the C version. |
 | `data/closest_misses_5_1000.csv` | The closest miss for every e from 5 to 1000. |
 | `FINDINGS.md` | What we have learned so far, in plain words. |
 
@@ -42,8 +44,11 @@ You need Python 3 and numpy.
     python face_search.py --e-min 100 --e-max 300 --k-max 30
     python face_search.py --e 85359 --k 77
     python face_search.py --e 14132 --k 64 --neg
-    python round_search.py --e-max 100000 --k-max 100 --c-depth 8 --b-depth 4
-    python round_search.py --e-max 15000 --k-max 80 --c-depth 450 --b-depth 2 --neg
+    python run_search.py --e-max 100000
+    python run_search.py --e-max 15000 --k-max 80 --c-depth 450 --b-depth 2 --neg
+    python run_search.py --e-min 20000000 --e-max 100000000 --neg --state runs/x.json
+
+The fast searcher also needs a C compiler (gcc). `run_search.py` builds it.
 
 ## The face lens
 
@@ -74,10 +79,10 @@ Here top(x) is the biggest whole number whose fifth power fits in x.
 **Blind test passed.** Without being told where to look, the round-paper
 searcher found three of the four known solutions:
 
-| Run | Range | Time | Found |
-|---|---|---|---|
-| All positive | every e up to 100,000 | 83 seconds | 144 and 85359 |
-| One negative allowed | every e up to 15,000 | 396 seconds | 144 and 14132 |
+| Run | Range | Time (Python, first version) | Time (C) | Found |
+|---|---|---|---|---|
+| All positive | every e up to 100,000 | 83 seconds | 1 second | 144 and 85359 |
+| One negative allowed | every e up to 15,000 | 396 seconds | 6 seconds | 144 and 14132 |
 
 The fourth (Braun, e = 1,956,878) is not covered yet. It has a large
 negative number that cancels against a positive one, which this peeling
