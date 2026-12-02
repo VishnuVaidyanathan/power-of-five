@@ -35,6 +35,9 @@ SOURCE = os.path.join(HERE, "round_search.c")
 PROGRAM = os.path.join(HERE, "round_search")
 
 
+WHO = {"d": 1, "c": 2, "ab": 3}
+
+
 def build():
     if os.path.exists(PROGRAM) and os.path.getmtime(PROGRAM) >= os.path.getmtime(SOURCE):
         return
@@ -45,6 +48,8 @@ def run_block(lo, hi, a):
     """Search e = lo .. hi-1. Returns (lo, hi, list of solutions)."""
     cmd = [PROGRAM, str(lo), str(hi - 1), str(a.k_min), str(a.k_max),
            str(a.c_depth), str(a.b_depth), str(a.n_depth), str(a.o_depth)]
+    if a.who:
+        cmd += [str(a.mult), str(WHO[a.who])]
     res = subprocess.run(cmd, capture_output=True, text=True)
     if res.returncode == 3:
         raise SystemExit("These settings are too large for exact 128-bit arithmetic. "
@@ -91,6 +96,10 @@ if __name__ == "__main__":
                     help="how far above the top b may sit (gives a negative number)")
     ap.add_argument("--o-depth", type=int, default=0,
                     help="how far above the top c may sit (overshoot shapes)")
+    ap.add_argument("--who", choices=["d", "c", "ab"],
+                    help="which number must be a multiple of --mult. "
+                         "With ab, b is searched completely and the b depths are not used")
+    ap.add_argument("--mult", type=int, default=55, help="used with --who (default 55)")
     ap.add_argument("--block", type=int, default=100000, help="values of e per saved block")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="processor cores to use")
     ap.add_argument("--state", help="progress file, for stopping and resuming")
@@ -102,6 +111,9 @@ if __name__ == "__main__":
     build()
     settings = {"k_min": args.k_min, "k_max": args.k_max, "c_depth": args.c_depth,
                 "b_depth": args.b_depth, "n_depth": args.n_depth, "o_depth": args.o_depth}
+    if args.who:
+        settings["who"] = args.who
+        settings["mult"] = args.mult
     done, found = set(), set()
     if args.state and os.path.exists(args.state):
         old = json.load(open(args.state))
@@ -155,7 +167,8 @@ if __name__ == "__main__":
           f"({covered:,} values of e), {left} blocks left, {len(found)} found, "
           f"{len(primitive)} primitive, {took:.0f} s")
     print(f"settings: k {args.k_min}..{args.k_max}, c-depth {args.c_depth}, "
-          f"b-depth {args.b_depth}, n-depth {args.n_depth}, o-depth {args.o_depth}")
+          f"b-depth {args.b_depth}, n-depth {args.n_depth}, o-depth {args.o_depth}"
+          + (f", {args.who} must be a multiple of {args.mult}" if args.who else ""))
     for s in primitive:
         print("  ", describe(s))
     sys.exit(0)
