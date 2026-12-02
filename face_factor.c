@@ -122,9 +122,12 @@ static inline int roots5(u32 i, u64 g, u64 *out) {
     double inv = PINV[i];
     if (g == 0) { out[0] = 0; return 1; }
     if (KIND[i] == 0) { out[0] = powmod(g, EXPO[i], p, inv); return 1; }
-    if (powmod(g, (p - 1) / 5, p, inv) != 1) return 0;
     u64 r = powmod(g, EXPO[i], p, inv);
-    if (KIND[i] == 2) {
+    if (KIND[i] == 1) {                              /* r^5 = g exactly when g has roots */
+        u64 r2 = mulmod(r, r, p, inv);
+        if (mulmod(mulmod(r2, r2, p, inv), r, p, inv) != g) return 0;
+    } else {
+        if (powmod(g, (p - 1) / 5, p, inv) != 1) return 0;
         u64 gt = powmod(g, TT[i], p, inv);          /* = eta^(5 j) for some j */
         u64 eta5 = powmod(ETA[i], 5, p, inv), w = 1;
         u32 j = 0;
@@ -154,6 +157,88 @@ static void build_tables(void) {
         for (int r = 0; r < m; r++) if (TWO[t][r]) for (int c = 0; c < m; c++)
             THREE[t][(r + FIFTH[t][c]) % m] = 1;
     }
+}
+
+/* ---------- how loaded a face is ----------
+
+   For a modulus m, count the triples (a, b, c) mod m with
+   a^5 + b^5 + c^5 = G (mod m), and divide by the plain average m^2.
+   Above 1: this remainder helps. Below 1: it hurts. 0: impossible.
+   Only triples that are not all divisible by p are counted here; these
+   lift to every power of p in exactly one way. The triples that are all
+   divisible by p add a second part when p^5 divides G:
+
+        density(G) = table[G mod m] + p^2 * density(G / p^5)
+
+   (checked against exact counting mod 2^13, 3^8, 5^6 and 11^5).
+   The primes that matter: 5 (taken mod 125), the primes that are 1 mod 5
+   (below 600 here), and any small prime that divides k, such as 2 and 3.
+   For every other prime the density is 1. The weight is the product.
+
+   One exception. When p divides both e and d, the second part would be
+   solutions with all five numbers divisible by p: plain copies of smaller
+   solutions. Those are left out, so the weight counts new solutions only.
+
+   The score puts weight, chance and cost together:
+        chance of a face   ~  weight * k^-0.4 * e^-1.6
+        cost of a face     ~  k^0.2 * e^0.8
+        score = weight * (k/100)^-0.6 * (e/3000000)^-2.4               */
+
+#define NW_MAX 40
+static int NW, WMOD[NW_MAX];
+static unsigned short *WF5[NW_MAX];     /* fifth powers mod m */
+static float *WDEN[NW_MAX];             /* the density for each remainder */
+
+static void build_weights(void) {
+    NW = 0;
+    WMOD[NW++] = 125;
+    for (int p = 11; p < 600; p += 10) {
+        int prime = 1;
+        for (int q = 3; q * q <= p; q += 2) if (p % q == 0) prime = 0;
+        if (prime) WMOD[NW++] = p;
+    }
+    for (int t = 0; t < NW; t++) {
+        int m = WMOD[t];
+        WF5[t] = malloc(m * sizeof(unsigned short));
+        WDEN[t] = malloc(m * sizeof(float));
+        long *one = calloc(m, sizeof(long)), *two = calloc(m, sizeof(long)), *three = calloc(m, sizeof(long));
+        for (int a = 0; a < m; a++) {
+            long v = 1; for (int j = 0; j < 5; j++) v = v * a % m;
+            WF5[t][a] = (unsigned short)v; one[v]++;
+        }
+        for (int x = 0; x < m; x++) if (one[x]) for (int y = 0; y < m; y++) two[(x + y) % m] += one[x] * one[y];
+        for (int x = 0; x < m; x++) if (two[x]) for (int y = 0; y < m; y++) if (one[y]) three[(x + y) % m] += two[x] * one[y];
+        three[0] -= (m == 125) ? 15625 : 1;       /* drop the triples all divisible by p */
+        for (int g = 0; g < m; g++) WDEN[t][g] = (float)((double)three[g] / ((double)m * m));
+        free(one); free(two); free(three);
+    }
+}
+static double density_slow(int t, u64 p, u128 G) {   /* t < 0: a prime with no table */
+    double b;
+    if (t >= 0) b = WDEN[t][(int)(G % (u64)WMOD[t])];
+    else b = (G % p) ? 1.0 : 1.0 - 1.0 / ((double)p * p);
+    u64 p5 = p * p * p * p * p;
+    if (G != 0 && G % p5 == 0) return b + (double)p * p * density_slow(t, p, G / p5);
+    return b;
+}
+static const int PLAIN[] = {2, 3, 7, 13, 17, 19, 23, 29, 37, 43, 47};   /* small primes not 1 mod 5 */
+static inline double face_weight(u64 e, u64 d, u128 G) {
+    double w = 1.0;
+    u64 k = e - d;
+    for (int t = 0; t < NW; t++) {
+        int m = WMOD[t], p = t ? m : 5;
+        int g = (WF5[t][e % m] + m - WF5[t][d % m]) % m;
+        if (g % p != 0) w *= WDEN[t][g];
+        else if (e % (u64)p == 0) w *= WDEN[t][(int)(G % (u64)m)];
+        else w *= density_slow(t, (u64)p, G);
+    }
+    for (unsigned i = 0; i < sizeof(PLAIN) / sizeof(PLAIN[0]); i++)
+        if (k % PLAIN[i] == 0) {
+            u64 p = (u64)PLAIN[i];
+            if (e % p == 0) w *= 1.0 - 1.0 / ((double)p * p);
+            else w *= density_slow(-1, p, G);
+        }
+    return w;
 }
 
 /* ---------- the search of one value G ---------- */
@@ -212,8 +297,18 @@ static void search_G(u128 G, int want30, report_fn report, void *ctx,
     if (cmin > top) return;
     u64 L = top - cmin + 1;
     if (L > CAP) { fprintf(stderr, "face too large for the tables\n"); exit(3); }
-    u64 xmax = 2 * top;
-    memset(CNT, 0, L * sizeof(u32));
+    u64 xmax = (u64)(1.6055 * (double)top) + 2;   /* (32/3)^(1/5) = 1.6054: largest a + b */
+    int gm[NM];
+    for (int t = 0; t < NM; t++) gm[t] = (int)(G % (u64)MOD[t]);
+    for (u64 off = 0; off < L; off++) {             /* CNT = MAXF + 1 marks a c that cannot work */
+        u64 c = cmin + off;
+        int ok = 1;
+        for (int t = 0; t < NM && ok; t++) {
+            int m = MOD[t];
+            ok = TWO[t][(gm[t] - FIFTH[t][c % m] + m) % m];
+        }
+        CNT[off] = ok ? 0 : MAXF + 1;
+    }
 
     u64 ghi = (u64)(G >> 64), glo = (u64)G;
     for (u32 i = 0; i < NPR && PR[i] <= xmax; i++) {
@@ -234,23 +329,23 @@ static void search_G(u128 G, int want30, report_fn report, void *ctx,
     for (u64 off = 0; off < L; off++) {
         u64 c = cmin + off;
         u128 T = G - pow5(c);
-        if (T < 2) continue;
-        int ok = 1;
-        for (int t = 0; t < NM && ok; t++)
-            ok = TWO[t][(int)(T % (u64)MOD[t])];
-        if (!ok) continue;
+        if (CNT[off] > MAXF || T < 2) continue;
         (*n_c)++;
         W.T = T; W.c = c; W.nf = 0;
-        W.xlo = root5_floor(T); if (pow5(W.xlo) < T) W.xlo++;
-        W.xhi = root5_floor(16 * T);
+        double t5 = pow((double)T, 0.2);            /* a little wide on both sides; */
+        W.xlo = (u64)(t5 * 0.999999999);            /* every x is tested exactly later */
+        W.xhi = (u64)(t5 * 1.741101127) + 1;        /* 16^(1/5) = 1.7411011 */
         if (W.xhi > 2 * c) W.xhi = 2 * c;
         W.want = want30 < 0 ? -1 : (int)(((want30 - (int)(c % 30)) % 30 + 30) % 30);
         u128 rest = T;
         for (u32 j = 0; j < CNT[off]; j++) {
             u64 p = LIST[off][j];
-            int e = 0;
-            while (rest % p == 0) { rest /= p; e++; }
-            if (e) { W.pf[W.nf] = p; W.ex[W.nf] = e; W.nf++; }
+            int e = 1;                               /* the sieve says p divides T */
+            if (T % (p * p) == 0) {
+                e = 0;
+                while (rest % p == 0) { rest /= p; e++; }
+            }
+            W.pf[W.nf] = p; W.ex[W.nf] = e; W.nf++;
         }
         u64 before = W.tried;
         divisors(0, 1);
@@ -336,10 +431,39 @@ int main(int argc, char **argv) {
         printf("%s\n", (bad == 0 && missed == 0) ? "PASS" : "FAIL");
         return (bad == 0 && missed == 0) ? 0 : 1;
     }
-    if (argc != 5) {
-        fprintf(stderr, "usage: face_factor e_min e_max k_min k_max | selftest\n");
+    if (argc == 4 && !strcmp(argv[1], "weight")) {
+        build_weights();
+        u64 e = strtoull(argv[2], 0, 10), k = strtoull(argv[3], 0, 10);
+        printf("%.4f\n", face_weight(e, e - k, pow5(e) - pow5(e - k)));
+        return 0;
+    }
+    if (argc == 7 && !strcmp(argv[1], "scan")) {      /* scan e_min e_max k_min k_max e_step */
+        build_weights();
+        u64 e0 = strtoull(argv[2], 0, 10), e1 = strtoull(argv[3], 0, 10);
+        u64 k0 = strtoull(argv[4], 0, 10), k1 = strtoull(argv[5], 0, 10), step = strtoull(argv[6], 0, 10);
+        double thr[] = {0, 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48};
+        double nf[12] = {0}, cost[12] = {0}, ch[12] = {0};
+        for (u64 e = e0; e <= e1; e += step) {
+            double e_ch = pow((double)e, -1.6), e_sc = pow((double)e / 3.0e6, -2.4), e_co = pow((double)e / 3.0e6, 0.8);
+            for (u64 k = k0; k <= k1 && k < e; k++) {
+                double w = face_weight(e, e - k, pow5(e) - pow5(e - k));
+                double sc = w * pow((double)k / 100.0, -0.6) * e_sc;
+                double c = w * 0.0866 * pow(5.0 * (double)k, -0.4) * e_ch;
+                double co = 0.017 * pow((double)k / 50.0, 0.2) * e_co;
+                for (int i = 0; i < 12; i++) if (sc >= thr[i] && w > 0) { nf[i] += 1; cost[i] += co; ch[i] += c; }
+            }
+        }
+        printf("score>=   faces        core-hours   chance\n");
+        for (int i = 0; i < 12; i++)
+            printf("%6.0f   %.3e   %10.0f   %.6f\n", thr[i], nf[i] * step, cost[i] * step / 3600.0, ch[i] * step);
+        return 0;
+    }
+    if (argc != 5 && argc != 6) {
+        fprintf(stderr, "usage: face_factor e_min e_max k_min k_max [min_score] | selftest | weight e k\n");
         return 2;
     }
+    double min_score = argc == 6 ? atof(argv[5]) : 0.0;
+    build_weights();
     u64 e_min = strtoull(argv[1], 0, 10), e_max = strtoull(argv[2], 0, 10);
     u64 k_min = strtoull(argv[3], 0, 10), k_max = strtoull(argv[4], 0, 10);
     if (e_max >= 40000000ULL) { fprintf(stderr, "range too large for 128-bit arithmetic\n"); return 3; }
@@ -347,20 +471,29 @@ int main(int argc, char **argv) {
     u128 Gmax = pow5(e_max) - pow5(e_max - kk);
     setup(root5_floor(Gmax) + 2);
     u64 faces = 0, kept = 0, n_c = 0, n_x = 0;
+    double chance_all = 0, chance_kept = 0;
+    double *KCH = malloc((k_max + 1) * sizeof(double)), *KSC = malloc((k_max + 1) * sizeof(double));
+    for (u64 k = 1; k <= k_max; k++) {
+        KCH[k] = 0.0866 * pow(5.0 * (double)k, -0.4);
+        KSC[k] = pow((double)k / 100.0, -0.6);
+    }
     for (u64 e = e_min; e <= e_max; e++) {
+        double e_ch = pow((double)e, -1.6), e_sc = pow((double)e / 3.0e6, -2.4);
         for (u64 k = k_min; k <= k_max && k < e; k++) {
             u64 ed[2] = {e, e - k};
             u128 G = pow5(e) - pow5(e - k);
             faces++;
-            int ok = 1;
-            for (int t = 0; t < NM && ok; t++) ok = THREE[t][(int)(G % (u64)MOD[t])];
-            if (!ok) continue;
+            double w = face_weight(e, e - k, G);
+            double ch = w * KCH[k] * e_ch;
+            chance_all += ch;
+            if (w * KSC[k] * e_sc < min_score || w == 0.0) continue;
+            chance_kept += ch;
             kept++;
             search_G(G, (int)(k % 30), print_solution, ed, &n_c, &n_x);
         }
     }
-    printf("DONE faces=%llu searched=%llu c_tested=%llu x_tested=%llu\n",
+    printf("DONE faces=%llu searched=%llu c_tested=%llu x_tested=%llu chance_all=%.6e chance_searched=%.6e\n",
            (unsigned long long)faces, (unsigned long long)kept,
-           (unsigned long long)n_c, (unsigned long long)n_x);
+           (unsigned long long)n_c, (unsigned long long)n_x, chance_all, chance_kept);
     return 0;
 }

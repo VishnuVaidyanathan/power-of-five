@@ -338,3 +338,42 @@ points just never satisfy the extra demand. The simplest new point on
 4. Borrow computing: volunteer or shared machines.
 5. Alongside: look for a special curve inside the shape, starting from
    the known solutions. This needs thinking, not computing.
+
+## 15. Loaded faces: complete search by factoring, aimed by weights
+
+**The factoring search (`face_factor.c`).** On a face (e, k), with d = e − k,
+a⁵ + b⁵ + c⁵ = G = e⁵ − d⁵. Since a + b always divides a⁵ + b⁵, it divides
+G − c⁵. So a prime p can divide a + b only if c⁵ ≡ G (mod p), which pins c to
+one or five places mod p. A sieve over the primes then gives, for every c, the
+possible values of a + b, and each one forces (a, b). This searches a face
+completely (a, b, c positive, no thin shapes) in about 0.02 to 0.04 seconds near
+e = 3 million. It finds 144 and 85359 blind; the self-test plants 1,790 triples
+and misses none.
+
+**Weights.** The remainder rules do more than say yes or no. For each prime p,
+count how many remainder patterns of (a, b, c) fit G, against the plain
+average. The product over primes is the weight of the face. Formula, checked
+against exact counting mod 2¹³, 3⁸, 5⁶, 11⁵:
+
+    density_p(G) = table_p[G mod p] + p² · density_p(G / p⁵)   (second part only if p⁵ | G)
+
+The second part is the case "a, b, c all divisible by p". It is real: in the
+solution with e = 14132, the numbers 220, 5027, 6237 are all multiples of 11,
+and 11⁵ divides e⁵ − d⁵.
+
+| solution | k | weight of its face (typical face: about 1.2) |
+|---|---|---|
+| 144 | 11 | 1.7 |
+| 85359 | 77 | 6.3 |
+| 14132 | 64 | 32.7 |
+| 1956878 | 665 | 20.0 |
+
+**Is the model honest?** It predicts 0.16 positive solutions with k ≤ 100 for e
+between 200 and 2.76 million (there is one: 85359), 0.49 with k ≤ 1000, and
+0.38 for e below 200 (there is one: 144). So it is about right.
+
+**What it says about the future.** All faces with e from 2.76 to 10 million and
+k ≤ 5000 together hold only about a 0.3 % chance. The faces with score ≥ 4
+(about 80 million faces, 550 core-hours) hold about 0.03 %. Searching by score
+is about three times better per hour than searching every small k in order,
+but the chance stays very small. `plans/option2_loaded_faces.json` runs it.

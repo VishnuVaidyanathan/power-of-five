@@ -33,5 +33,12 @@ if __name__ == "__main__":
         for s, total, done, found in pieces():
             print(f"| {s['name']} | {s['e_min']:,} | {s['e_max']:,} | {done} of {total} | {len(found)} |")
     else:
-        todo = [s for s, total, done, _ in pieces() if done < total]
+        todo = []
+        for s, total, done, _ in pieces():
+            if done >= total:
+                continue
+            driver = "run_faces.py" if s.get("tool") == "faces" else "run_search.py"
+            todo.append({"name": s["name"],
+                         "run": f"python3 {driver} --e-min {s['e_min']} --e-max {s['e_max']} "
+                                f"--block {s['block']} {s['extra']}"})
         print(json.dumps(todo))

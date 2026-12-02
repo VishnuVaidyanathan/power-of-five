@@ -47,15 +47,15 @@ jobs:
     name: ${{ matrix.piece.name }}
     steps:
       - uses: actions/checkout@v4
-      - name: Build and test the searcher
+      - name: Build and test the searchers
         run: |
           gcc -O3 -march=native -o round_search round_search.c -lm
+          gcc -O3 -march=native -o face_factor face_factor.c -lm
           ./round_search selftest | tail -1
+          ./face_factor selftest | tail -1
       - name: Search
         run: |
-          python3 run_search.py --e-min ${{ matrix.piece.e_min }} --e-max ${{ matrix.piece.e_max }} \
-            --block ${{ matrix.piece.block }} ${{ matrix.piece.extra }} \
-            --jobs "$(nproc)" --seconds 17400 \
+          ${{ matrix.piece.run }} --jobs "$(nproc)" --seconds 17000 \
             --state "runs/gh_${{ matrix.piece.name }}.json" | tee out.txt
           tail -4 out.txt >> "$GITHUB_STEP_SUMMARY"
       - name: Save progress

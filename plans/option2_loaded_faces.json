@@ -1,0 +1,373 @@
+{
+ "about": "Loaded faces: every face (e, k) with e from 2.76 to 10 million, k up to 5000 and score at least 4 is searched completely with face_factor.c (a, b, c positive). About 80 million faces, about 550 core-hours. The model puts the chance of a solution among them at about 0.03 percent.",
+ "shards": [
+  {
+   "name": "faces_2760k_2786k",
+   "tool": "faces",
+   "e_min": 2760001,
+   "e_max": 2786000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_2786k_2812k",
+   "tool": "faces",
+   "e_min": 2786001,
+   "e_max": 2812000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_2812k_2838k",
+   "tool": "faces",
+   "e_min": 2812001,
+   "e_max": 2838000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_2838k_2864k",
+   "tool": "faces",
+   "e_min": 2838001,
+   "e_max": 2864000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_2864k_2890k",
+   "tool": "faces",
+   "e_min": 2864001,
+   "e_max": 2890000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_2890k_2916k",
+   "tool": "faces",
+   "e_min": 2890001,
+   "e_max": 2916000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_2916k_2942k",
+   "tool": "faces",
+   "e_min": 2916001,
+   "e_max": 2942000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_2942k_2970k",
+   "tool": "faces",
+   "e_min": 2942001,
+   "e_max": 2970000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_2970k_3001k",
+   "tool": "faces",
+   "e_min": 2970001,
+   "e_max": 3001000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_3001k_3032k",
+   "tool": "faces",
+   "e_min": 3001001,
+   "e_max": 3032000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_3032k_3063k",
+   "tool": "faces",
+   "e_min": 3032001,
+   "e_max": 3063000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_3063k_3094k",
+   "tool": "faces",
+   "e_min": 3063001,
+   "e_max": 3094000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_3094k_3125k",
+   "tool": "faces",
+   "e_min": 3094001,
+   "e_max": 3125000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_3125k_3156k",
+   "tool": "faces",
+   "e_min": 3125001,
+   "e_max": 3156000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_3156k_3196k",
+   "tool": "faces",
+   "e_min": 3156001,
+   "e_max": 3196000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_3196k_3237k",
+   "tool": "faces",
+   "e_min": 3196001,
+   "e_max": 3237000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_3237k_3278k",
+   "tool": "faces",
+   "e_min": 3237001,
+   "e_max": 3278000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_3278k_3319k",
+   "tool": "faces",
+   "e_min": 3278001,
+   "e_max": 3319000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_3319k_3360k",
+   "tool": "faces",
+   "e_min": 3319001,
+   "e_max": 3360000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_3360k_3408k",
+   "tool": "faces",
+   "e_min": 3360001,
+   "e_max": 3408000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_3408k_3456k",
+   "tool": "faces",
+   "e_min": 3408001,
+   "e_max": 3456000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_3456k_3504k",
+   "tool": "faces",
+   "e_min": 3456001,
+   "e_max": 3504000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_3504k_3552k",
+   "tool": "faces",
+   "e_min": 3504001,
+   "e_max": 3552000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_3552k_3610k",
+   "tool": "faces",
+   "e_min": 3552001,
+   "e_max": 3610000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_3610k_3670k",
+   "tool": "faces",
+   "e_min": 3610001,
+   "e_max": 3670000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_3670k_3730k",
+   "tool": "faces",
+   "e_min": 3670001,
+   "e_max": 3730000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_3730k_3796k",
+   "tool": "faces",
+   "e_min": 3730001,
+   "e_max": 3796000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_3796k_3868k",
+   "tool": "faces",
+   "e_min": 3796001,
+   "e_max": 3868000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_3868k_3940k",
+   "tool": "faces",
+   "e_min": 3868001,
+   "e_max": 3940000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_3940k_4024k",
+   "tool": "faces",
+   "e_min": 3940001,
+   "e_max": 4024000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_4024k_4112k",
+   "tool": "faces",
+   "e_min": 4024001,
+   "e_max": 4112000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_4112k_4208k",
+   "tool": "faces",
+   "e_min": 4112001,
+   "e_max": 4208000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_4208k_4312k",
+   "tool": "faces",
+   "e_min": 4208001,
+   "e_max": 4312000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_4312k_4416k",
+   "tool": "faces",
+   "e_min": 4312001,
+   "e_max": 4416000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_4416k_4520k",
+   "tool": "faces",
+   "e_min": 4416001,
+   "e_max": 4520000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_4520k_4652k",
+   "tool": "faces",
+   "e_min": 4520001,
+   "e_max": 4652000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_4652k_4811k",
+   "tool": "faces",
+   "e_min": 4652001,
+   "e_max": 4811000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_4811k_4998k",
+   "tool": "faces",
+   "e_min": 4811001,
+   "e_max": 4998000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_4998k_5205k",
+   "tool": "faces",
+   "e_min": 4998001,
+   "e_max": 5205000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_5205k_5445k",
+   "tool": "faces",
+   "e_min": 5205001,
+   "e_max": 5445000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_5445k_5738k",
+   "tool": "faces",
+   "e_min": 5445001,
+   "e_max": 5738000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_5738k_6052k",
+   "tool": "faces",
+   "e_min": 5738001,
+   "e_max": 6052000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_6052k_6488k",
+   "tool": "faces",
+   "e_min": 6052001,
+   "e_max": 6488000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_6488k_7173k",
+   "tool": "faces",
+   "e_min": 6488001,
+   "e_max": 7173000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_7173k_8199k",
+   "tool": "faces",
+   "e_min": 7173001,
+   "e_max": 8199000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  },
+  {
+   "name": "faces_8199k_10000k",
+   "tool": "faces",
+   "e_min": 8199001,
+   "e_max": 10000000,
+   "block": 500,
+   "extra": "--k-max 5000 --min-score 4"
+  }
+ ]
+}
