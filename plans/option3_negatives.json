@@ -1,0 +1,554 @@
+{
+ "about": "Negative numbers: every face (e, k) with e from 1.45 to 2.76 million, k up to 5000 and score at least 48 is searched completely for solutions where one or two of a, b, c are negative (the walked number goes up to 2.5 x G^(1/5)). All-positive solutions are already ruled out in this range by Braun's complete search. About 8 million faces, about 650 core-hours. The model puts the chance of a solution among them at about 0.07 percent.",
+ "shards": [
+  {
+   "name": "neg_1450k_1458k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1450001,
+   "e_max": 1458000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1458k_1466k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1458001,
+   "e_max": 1466000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1466k_1474k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1466001,
+   "e_max": 1474000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1474k_1482k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1474001,
+   "e_max": 1482000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1482k_1490k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1482001,
+   "e_max": 1490000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1490k_1498k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1490001,
+   "e_max": 1498000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1498k_1505k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1498001,
+   "e_max": 1505000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1505k_1511k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1505001,
+   "e_max": 1511000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1511k_1517k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1511001,
+   "e_max": 1517000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1517k_1523k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1517001,
+   "e_max": 1523000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1523k_1529k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1523001,
+   "e_max": 1529000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1529k_1535k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1529001,
+   "e_max": 1535000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1535k_1541k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1535001,
+   "e_max": 1541000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1541k_1547k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1541001,
+   "e_max": 1547000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1547k_1555k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1547001,
+   "e_max": 1555000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1555k_1564k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1555001,
+   "e_max": 1564000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1564k_1573k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1564001,
+   "e_max": 1573000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1573k_1582k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1573001,
+   "e_max": 1582000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1582k_1591k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1582001,
+   "e_max": 1591000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1591k_1601k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1591001,
+   "e_max": 1601000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1601k_1612k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1601001,
+   "e_max": 1612000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1612k_1623k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1612001,
+   "e_max": 1623000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1623k_1634k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1623001,
+   "e_max": 1634000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1634k_1645k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1634001,
+   "e_max": 1645000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1645k_1657k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1645001,
+   "e_max": 1657000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1657k_1670k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1657001,
+   "e_max": 1670000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1670k_1683k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1670001,
+   "e_max": 1683000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1683k_1696k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1683001,
+   "e_max": 1696000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1696k_1712k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1696001,
+   "e_max": 1712000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1712k_1729k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1712001,
+   "e_max": 1729000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1729k_1746k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1729001,
+   "e_max": 1746000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1746k_1762k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1746001,
+   "e_max": 1762000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1762k_1778k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1762001,
+   "e_max": 1778000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1778k_1794k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1778001,
+   "e_max": 1794000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1794k_1810k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1794001,
+   "e_max": 1810000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1810k_1827k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1810001,
+   "e_max": 1827000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1827k_1844k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1827001,
+   "e_max": 1844000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1844k_1862k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1844001,
+   "e_max": 1862000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1862k_1880k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1862001,
+   "e_max": 1880000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1880k_1898k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1880001,
+   "e_max": 1898000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1898k_1918k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1898001,
+   "e_max": 1918000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1918k_1938k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1918001,
+   "e_max": 1938000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1938k_1959k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1938001,
+   "e_max": 1959000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1959k_1982k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1959001,
+   "e_max": 1982000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_1982k_2006k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 1982001,
+   "e_max": 2006000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_2006k_2033k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 2006001,
+   "e_max": 2033000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_2033k_2061k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 2033001,
+   "e_max": 2061000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_2061k_2091k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 2061001,
+   "e_max": 2091000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_2091k_2122k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 2091001,
+   "e_max": 2122000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_2122k_2155k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 2122001,
+   "e_max": 2155000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_2155k_2193k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 2155001,
+   "e_max": 2193000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_2193k_2225k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 2193001,
+   "e_max": 2225000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_2225k_2260k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 2225001,
+   "e_max": 2260000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_2260k_2310k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 2260001,
+   "e_max": 2310000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_2310k_2354k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 2310001,
+   "e_max": 2354000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_2354k_2398k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 2354001,
+   "e_max": 2398000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_2398k_2468k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 2398001,
+   "e_max": 2468000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_2468k_2537k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 2468001,
+   "e_max": 2537000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_2537k_2615k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 2537001,
+   "e_max": 2615000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_2615k_2710k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 2615001,
+   "e_max": 2710000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  },
+  {
+   "name": "neg_2710k_2760k",
+   "tool": "faces",
+   "priority": 1,
+   "e_min": 2710001,
+   "e_max": 2760000,
+   "block": 250,
+   "extra": "--k-max 5000 --min-score 48 --reach 2.5 --kinds 6"
+  }
+ ]
+}

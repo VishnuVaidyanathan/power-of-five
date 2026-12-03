@@ -19,12 +19,14 @@
               ab = (5 x^2 - sqrt(5 x^4 + 20 T / x)) / 10.
      4. Anything reported is checked again with exact whole numbers.
 
-   Nothing is assumed about the shape of a, b, c (positive numbers only),
-   so the face is searched completely.
+   Nothing is assumed about the shape of a, b, c, so the face is searched
+   completely. With a reach above 1, one or two of a, b, c may be negative
+   (see "the search of one value G" below).
 
    Build:  gcc -O3 -march=native -o face_factor face_factor.c -lm
-   Run:    ./face_factor e_min e_max k_min k_max      prints "a b c d e"
+   Run:    ./face_factor e_min e_max k_min k_max [min_score [reach [kinds]]]
            ./face_factor selftest
+   Prints one line "a b c d e" for every solution.
 */
 #include <math.h>
 #include <stdint.h>
@@ -241,16 +243,33 @@ static inline double face_weight(u64 e, u64 d, u128 G) {
     return w;
 }
 
-/* ---------- the search of one value G ---------- */
+/* ---------- the search of one value G ----------
 
-static u32 *CNT;                 /* per c: how many primes found */
-static u32 (*LIST)[MAXF];        /* per c: the primes */
-static u64 CAP;
+   Three kinds of triple give  a^5 + b^5 + c^5 = G  (G > 0):
 
-typedef void (*report_fn)(u64 a, u64 b, u64 c, void *ctx);
+     kind 0   + + +    G = a^5 + b^5 + c^5      c the largest, c <= G^(1/5)
+     kind 1   + + -    G = x^5 + y^5 - v^5      v from 1 up to reach * G^(1/5)
+     kind 2   + - -    G = c^5 - m^5 - n^5      c from G^(1/5) up to reach * G^(1/5)
+
+   In each kind one number (c or v) is walked by the sieve, and the other
+   two are a pair of positive numbers with a known sum of fifth powers T:
+     kind 0: T = G - c^5      kind 1: T = G + v^5      kind 2: T = c^5 - G
+   The pair sum divides T, which pins c or v mod every prime (see the top).
+   With e the largest of the five numbers in size, these three kinds are
+   every way to have none, one or two negative numbers on a face.        */
+
+static unsigned char *OKF;       /* per c: passes the remainder test */
+static u32 *START, *CUR;         /* per c: where its primes begin in HITS */
+static u32 *HITS;                /* the primes, c after c */
+static u64 HITCAP;
+static u32 *ROOTS;               /* per prime: first places hit (up to 5) */
+static unsigned char *NROOT;
+static u64 CAP, PRIME_LIMIT;
+
+typedef void (*report_fn)(long long a, long long b, long long c, void *ctx);
 
 static struct {
-    u128 T; u64 c, xlo, xhi; int want; int nf;
+    u128 T; u64 c, xlo, xhi; int want; int nf; int kind;
     u64 pf[MAXF]; int ex[MAXF];
     report_fn report; void *ctx;
     u64 tried;
@@ -273,9 +292,12 @@ static void try_x(u64 x) {
     u64 m = isqrt128(m2);
     if ((u128)m * m != m2 || ((x - m) & 1)) return;
     u64 a = (x - m) / 2, b = (x + m) / 2;
-    if (a < 1 || b > W.c) return;                 /* c is the largest */
+    if (a < 1) return;
+    if (W.kind == 0 && b > W.c) return;           /* c is the largest */
     if (pow5(a) + pow5(b) != W.T) return;
-    W.report(a, b, W.c, W.ctx);
+    if (W.kind == 0) W.report((long long)a, (long long)b, (long long)W.c, W.ctx);
+    else if (W.kind == 1) W.report((long long)a, (long long)b, -(long long)W.c, W.ctx);
+    else W.report(-(long long)a, -(long long)b, (long long)W.c, W.ctx);
 }
 static void divisors(int i, u64 x) {
     if (i == W.nf) { try_x(x); return; }
@@ -287,59 +309,104 @@ static void divisors(int i, u64 x) {
     }
 }
 
-/* All a <= b <= c, positive, with a^5 + b^5 + c^5 = G.
-   want30 = remainder of a + b + c mod 30, or -1 for no such demand. */
-static void search_G(u128 G, int want30, report_fn report, void *ctx,
-                     u64 *n_c, u64 *n_x) {
-    u64 top = root5_floor(G);
-    u64 cmin = root5_floor(G / 3);
-    if (3 * pow5(cmin) < G) cmin++;
-    if (cmin > top) return;
-    u64 L = top - cmin + 1;
-    if (L > CAP) { fprintf(stderr, "face too large for the tables\n"); exit(3); }
-    u64 xmax = (u64)(1.6055 * (double)top) + 2;   /* (32/3)^(1/5) = 1.6054: largest a + b */
+/* want30 = remainder of a + b + c (with signs) mod 30, or -1 for no such demand. */
+static void search_kind(u128 G, int want30, int kind, double reach,
+                        report_fn report, void *ctx, u64 *n_c, u64 *n_x) {
+    u64 top = root5_floor(G), lo, hi;
+    u128 Tmax;
+    if (kind == 0) {
+        lo = root5_floor(G / 3);
+        if (3 * pow5(lo) < G) lo++;
+        hi = top;
+        if (lo > hi) return;
+        Tmax = G - pow5(lo);
+    } else if (kind == 1) {
+        lo = 1; hi = (u64)(reach * (double)top);
+        if (lo > hi) return;
+        Tmax = G + pow5(hi);
+    } else {
+        lo = top + 1; hi = (u64)(reach * (double)top);
+        if (lo > hi) return;
+        Tmax = pow5(hi) - G;
+    }
+    u64 L = hi - lo + 1;
+    u64 xmax = (u64)(pow((double)Tmax, 0.2) * 1.741101127) + 2;   /* largest pair sum */
+    if (kind == 0 && xmax > 2 * top) xmax = 2 * top;
+    if (L + 1 > CAP || xmax > PRIME_LIMIT) { fprintf(stderr, "face too large for the tables\n"); exit(3); }
+
     int gm[NM];
     for (int t = 0; t < NM; t++) gm[t] = (int)(G % (u64)MOD[t]);
-    for (u64 off = 0; off < L; off++) {             /* CNT = MAXF + 1 marks a c that cannot work */
-        u64 c = cmin + off;
+    for (u64 off = 0; off < L; off++) {
+        u64 c = lo + off;
         int ok = 1;
         for (int t = 0; t < NM && ok; t++) {
-            int m = MOD[t];
-            ok = TWO[t][(gm[t] - FIFTH[t][c % m] + m) % m];
+            int m = MOD[t], f = FIFTH[t][c % m];
+            int r = kind == 0 ? gm[t] - f + m : (kind == 1 ? gm[t] + f : f - gm[t] + m);
+            ok = TWO[t][r % m];
         }
-        CNT[off] = ok ? 0 : MAXF + 1;
+        OKF[off] = (unsigned char)ok;
     }
+    memset(START, 0, (L + 1) * sizeof(u32));
 
+    /* first pass: fifth roots for every prime, and count the hits */
     u64 ghi = (u64)(G >> 64), glo = (u64)G;
-    for (u32 i = 0; i < NPR && PR[i] <= xmax; i++) {
+    u32 np = 0;
+    for (u32 i = 0; i < NPR && PR[i] <= xmax; i++, np++) {
         u64 p = PR[i];
         u64 two64 = (((u64)1 << 63) % p) * 2 % p;
         u64 g = (mulmod(ghi % p, two64, p, PINV[i]) + glo % p) % p;
         u64 r[5];
         int nr = roots5(i, g, r);
-        u64 cm = cmin % p;
+        NROOT[i] = (unsigned char)nr;
+        u64 lm = lo % p;
         for (int k = 0; k < nr; k++) {
-            u64 off = r[k] >= cm ? r[k] - cm : r[k] + p - cm;
-            for (; off < L; off += p)
-                if (CNT[off] < MAXF) LIST[off][CNT[off]++] = (u32)p;
+            u64 rr = (kind == 1 && r[k]) ? p - r[k] : r[k];    /* kind 1: v^5 = -G */
+            u64 off = rr >= lm ? rr - lm : rr + p - lm;
+            ROOTS[5 * (u64)i + k] = (u32)off;
+            for (; off < L; off += p) START[off + 1] += OKF[off];
         }
     }
-
-    W.report = report; W.ctx = ctx;
+    u64 total = 0;
     for (u64 off = 0; off < L; off++) {
-        u64 c = cmin + off;
-        u128 T = G - pow5(c);
-        if (CNT[off] > MAXF || T < 2) continue;
+        u32 n = START[off + 1];
+        START[off] = (u32)total; CUR[off] = (u32)total;
+        total += n;
+    }
+    START[L] = (u32)total;
+    if (total > HITCAP) {
+        HITCAP = total + total / 4 + 1024;
+        free(HITS); HITS = malloc(HITCAP * sizeof(u32));
+    }
+    /* second pass: write the primes down, c after c */
+    for (u32 i = 0; i < np; i++) {
+        u32 p = PR[i];
+        for (int k = 0; k < NROOT[i]; k++)
+            for (u64 off = ROOTS[5 * (u64)i + k]; off < L; off += p)
+                if (OKF[off]) HITS[CUR[off]++] = p;
+    }
+
+    W.report = report; W.ctx = ctx; W.kind = kind;
+    for (u64 off = 0; off < L; off++) {
+        if (!OKF[off]) continue;
+        u64 c = lo + off;
+        u128 c5 = pow5(c);
+        u128 T = kind == 0 ? G - c5 : (kind == 1 ? G + c5 : c5 - G);
+        if (T < 2) continue;
         (*n_c)++;
         W.T = T; W.c = c; W.nf = 0;
         double t5 = pow((double)T, 0.2);            /* a little wide on both sides; */
         W.xlo = (u64)(t5 * 0.999999999);            /* every x is tested exactly later */
         W.xhi = (u64)(t5 * 1.741101127) + 1;        /* 16^(1/5) = 1.7411011 */
-        if (W.xhi > 2 * c) W.xhi = 2 * c;
-        W.want = want30 < 0 ? -1 : (int)(((want30 - (int)(c % 30)) % 30 + 30) % 30);
+        if (kind == 0 && W.xhi > 2 * c) W.xhi = 2 * c;
+        if (want30 < 0) W.want = -1;
+        else {
+            int c30 = (int)(c % 30);
+            int w = kind == 0 ? want30 - c30 : (kind == 1 ? want30 + c30 : c30 - want30);
+            W.want = ((w % 30) + 30) % 30;
+        }
         u128 rest = T;
-        for (u32 j = 0; j < CNT[off]; j++) {
-            u64 p = LIST[off][j];
+        for (u32 j = START[off]; j < START[off + 1] && W.nf < MAXF; j++) {
+            u64 p = HITS[j];
             int e = 1;                               /* the sieve says p divides T */
             if (T % (p * p) == 0) {
                 e = 0;
@@ -353,37 +420,70 @@ static void search_G(u128 G, int want30, report_fn report, void *ctx,
     }
 }
 
-/* ---------- the two ways to run ---------- */
+/* ---------- how much chance each kind carries ----------
+   chance of a face = weight * COEF * G^-0.4, from counting how many
+   triples of each kind have a value near G.                              */
+static double coef_kind(int kind, double reach) {
+    if (kind == 0) return 0.0866;
+    double sum = 0;
+    int n = 200000;
+    if (kind == 1) {
+        if (reach <= 0) return 0;
+        double h = reach / n;
+        for (int i = 0; i < n; i++) { double t = (i + 0.5) * h; sum += pow(1 + t * t * t * t * t, -0.6) * h; }
+    } else {
+        if (reach <= 1) return 0;
+        double smax = pow(reach - 1, 0.4), h = smax / n;       /* t = 1 + s^2.5 */
+        for (int i = 0; i < n; i++) {
+            double s = (i + 0.5) * h, t = 1 + pow(s, 2.5);
+            sum += pow(t * t * t * t * t - 1, -0.6) * 2.5 * pow(s, 1.5) * h;
+        }
+    }
+    return 0.19 * sum;
+}
 
-static void print_solution(u64 a, u64 b, u64 c, void *ctx) {
+/* ---------- the ways to run ---------- */
+
+static void print_solution(long long a, long long b, long long c, void *ctx) {
     u64 *ed = ctx;
-    printf("%llu %llu %llu %llu %llu\n", (unsigned long long)a, (unsigned long long)b,
-           (unsigned long long)c, (unsigned long long)ed[1], (unsigned long long)ed[0]);
+    printf("%lld %lld %lld %llu %llu\n", a, b, c, (unsigned long long)ed[1], (unsigned long long)ed[0]);
     fflush(stdout);
 }
 
-static u64 HIT[3]; static int NHIT;
-static void catch_solution(u64 a, u64 b, u64 c, void *ctx) {
-    u64 *want = ctx;
-    if (a == want[0] && b == want[1] && c == want[2]) NHIT++;
-    (void)HIT;
+static int NHIT;
+static void sort3(long long *v) {
+    for (int i = 0; i < 3; i++) for (int j = i + 1; j < 3; j++)
+        if (v[j] < v[i]) { long long x = v[i]; v[i] = v[j]; v[j] = x; }
+}
+static void catch_solution(long long a, long long b, long long c, void *ctx) {
+    long long *want = ctx, got[3] = {a, b, c};
+    sort3(got);
+    if (got[0] == want[0] && got[1] == want[1] && got[2] == want[2]) NHIT++;
 }
 
 static u64 rnd_state = 88172645463325252ULL;
 static u64 rnd(void) { rnd_state ^= rnd_state << 13; rnd_state ^= rnd_state >> 7; rnd_state ^= rnd_state << 17; return rnd_state; }
 
-static void setup(u64 top_max) {
-    CAP = top_max + 16;
-    build_primes((u32)(2 * top_max + 16));
+static void setup(u64 top_max, double reach) {
+    double r = reach > 1 ? reach : 1;
+    CAP = (u64)(r * (double)top_max) + 64;
+    double span = 1.7412 * pow(1 + r * r * r * r * r, 0.2);
+    if (span < 2) span = 2;
+    PRIME_LIMIT = (u64)(span * (double)top_max) + 64;
+    build_primes((u32)PRIME_LIMIT);
     build_tables();
-    CNT = malloc(CAP * sizeof(u32));
-    LIST = malloc(CAP * sizeof(*LIST));
+    OKF = malloc(CAP);
+    START = malloc((CAP + 1) * sizeof(u32));
+    CUR = malloc((CAP + 1) * sizeof(u32));
+    ROOTS = malloc(5 * (u64)NPR * sizeof(u32));
+    NROOT = malloc(NPR);
+    HITCAP = 0; HITS = NULL;
 }
 
 int main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "selftest")) {
-        u64 big = 1200000;
-        setup(big);
+        double reach = 3.0;
+        setup(1300000, reach);
         /* 1. every fifth root is a true fifth root, and none is missed (small primes) */
         u64 bad = 0;
         for (u32 i = 0; i < NPR && PR[i] < 3000; i++) {
@@ -406,30 +506,50 @@ int main(int argc, char **argv) {
             if (!seen) bad++;
         }
         printf("fifth roots: %u primes checked, %llu errors\n", NPR, (unsigned long long)bad);
-        /* 2. planted triples of every size must be found again */
-        int tests = 0, missed = 0;
+        /* 2. planted triples of every kind and size must be found again */
         u64 sizes[] = {50, 400, 3000, 20000, 150000, 1000000};
-        for (int s = 0; s < 6; s++) {
-            int reps = s < 4 ? 400 : (s == 4 ? 150 : 40);
-            for (int t = 0; t < reps; t++) {
-                u64 v[3];
-                for (int j = 0; j < 3; j++) v[j] = 1 + rnd() % sizes[s];
-                if (t % 5 == 0) v[1] = v[0];                    /* equal numbers */
-                if (t % 7 == 0) v[0] = 1 + rnd() % 30;          /* one tiny number */
-                for (int i = 0; i < 3; i++) for (int j = i + 1; j < 3; j++)
-                    if (v[j] < v[i]) { u64 x = v[i]; v[i] = v[j]; v[j] = x; }
-                u128 G = pow5(v[0]) + pow5(v[1]) + pow5(v[2]);
-                int want = (t % 3 == 0) ? -1 : (int)((v[0] + v[1] + v[2]) % 30);
-                u64 nc = 0, nx = 0;
-                NHIT = 0;
-                search_G(G, want, catch_solution, v, &nc, &nx);
-                tests++;
-                if (NHIT != 1) missed++;
+        int all_missed = 0;
+        for (int kind = 0; kind < 3; kind++) {
+            int tests = 0, missed = 0;
+            for (int s = 0; s < 6; s++) {
+                int reps = s < 4 ? 400 : (s == 4 ? 100 : 25);
+                for (int t = 0; t < reps; t++) {
+                    u64 v[3];
+                    for (int j = 0; j < 3; j++) v[j] = 1 + rnd() % sizes[s];
+                    if (t % 5 == 0) v[1] = v[0];                    /* equal numbers */
+                    if (t % 7 == 0) v[0] = 1 + rnd() % 30;          /* one tiny number */
+                    if (kind == 1 && t % 4 == 1) v[2] = v[1] + 1 + rnd() % 50;   /* near cancelling */
+                    long long w[3];
+                    u128 G;
+                    if (kind == 0) {
+                        G = pow5(v[0]) + pow5(v[1]) + pow5(v[2]);
+                        w[0] = (long long)v[0]; w[1] = (long long)v[1]; w[2] = (long long)v[2];
+                    } else if (kind == 1) {                         /* v[2] is the negative one */
+                        if (pow5(v[0]) + pow5(v[1]) <= pow5(v[2])) continue;
+                        G = pow5(v[0]) + pow5(v[1]) - pow5(v[2]);
+                        if ((double)v[2] > reach * (double)root5_floor(G) - 1) continue;
+                        w[0] = (long long)v[0]; w[1] = (long long)v[1]; w[2] = -(long long)v[2];
+                    } else {                                        /* v[2] positive, the others negative */
+                        if (pow5(v[0]) + pow5(v[1]) >= pow5(v[2])) continue;
+                        G = pow5(v[2]) - pow5(v[0]) - pow5(v[1]);
+                        if ((double)v[2] > reach * (double)root5_floor(G) - 1) continue;
+                        w[0] = -(long long)v[0]; w[1] = -(long long)v[1]; w[2] = (long long)v[2];
+                    }
+                    int sum30 = (int)((((w[0] + w[1] + w[2]) % 30) + 30) % 30);
+                    int want = (t % 3 == 0) ? -1 : sum30;
+                    sort3(w);
+                    u64 nc = 0, nx = 0;
+                    NHIT = 0;
+                    search_kind(G, want, kind, reach, catch_solution, w, &nc, &nx);
+                    tests++;
+                    if (NHIT != 1) missed++;
+                }
             }
+            printf("planted triples, kind %d: %d tried, %d missed\n", kind, tests, missed);
+            all_missed += missed;
         }
-        printf("planted triples: %d tried, %d missed\n", tests, missed);
-        printf("%s\n", (bad == 0 && missed == 0) ? "PASS" : "FAIL");
-        return (bad == 0 && missed == 0) ? 0 : 1;
+        printf("%s\n", (bad == 0 && all_missed == 0) ? "PASS" : "FAIL");
+        return (bad == 0 && all_missed == 0) ? 0 : 1;
     }
     if (argc == 4 && !strcmp(argv[1], "weight")) {
         build_weights();
@@ -441,40 +561,49 @@ int main(int argc, char **argv) {
         build_weights();
         u64 e0 = strtoull(argv[2], 0, 10), e1 = strtoull(argv[3], 0, 10);
         u64 k0 = strtoull(argv[4], 0, 10), k1 = strtoull(argv[5], 0, 10), step = strtoull(argv[6], 0, 10);
-        double thr[] = {0, 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48};
-        double nf[12] = {0}, cost[12] = {0}, ch[12] = {0};
+        double thr[] = {0, 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192};
+        double nf[16] = {0}, cost[16] = {0}, ch[16] = {0};
         for (u64 e = e0; e <= e1; e += step) {
             double e_ch = pow((double)e, -1.6), e_sc = pow((double)e / 3.0e6, -2.4), e_co = pow((double)e / 3.0e6, 0.8);
             for (u64 k = k0; k <= k1 && k < e; k++) {
                 double w = face_weight(e, e - k, pow5(e) - pow5(e - k));
                 double sc = w * pow((double)k / 100.0, -0.6) * e_sc;
-                double c = w * 0.0866 * pow(5.0 * (double)k, -0.4) * e_ch;
-                double co = 0.017 * pow((double)k / 50.0, 0.2) * e_co;
-                for (int i = 0; i < 12; i++) if (sc >= thr[i] && w > 0) { nf[i] += 1; cost[i] += co; ch[i] += c; }
+                double c = w * pow(5.0 * (double)k, -0.4) * e_ch;
+                double co = pow((double)k / 50.0, 0.2) * e_co;
+                for (int i = 0; i < 16; i++) if (sc >= thr[i] && w > 0) { nf[i] += 1; cost[i] += co; ch[i] += c; }
             }
         }
-        printf("score>=   faces        core-hours   chance\n");
-        for (int i = 0; i < 12; i++)
-            printf("%6.0f   %.3e   %10.0f   %.6f\n", thr[i], nf[i] * step, cost[i] * step / 3600.0, ch[i] * step);
+        printf("One cost unit = one face at e = 3 million, k = 50. Chance must be multiplied by COEF.\n");
+        printf("score>=   faces        cost units   chance/COEF\n");
+        for (int i = 0; i < 16; i++)
+            printf("%6.0f   %.3e   %.3e   %.6f\n", thr[i], nf[i] * step, cost[i] * step, ch[i] * step);
         return 0;
     }
-    if (argc != 5 && argc != 6) {
-        fprintf(stderr, "usage: face_factor e_min e_max k_min k_max [min_score] | selftest | weight e k\n");
+    if (argc < 5 || argc > 8) {
+        fprintf(stderr, "usage: face_factor e_min e_max k_min k_max [min_score [reach [kinds]]]\n"
+                        "       face_factor selftest | weight e k | scan e_min e_max k_min k_max e_step\n"
+                        "  reach: how far the walked number may go, in units of G^(1/5) (0 = positive numbers only)\n"
+                        "  kinds: 1 = + + +,  2 = + + -,  4 = + - -,  add them up (default: all that reach allows)\n");
         return 2;
     }
-    double min_score = argc == 6 ? atof(argv[5]) : 0.0;
+    double min_score = argc >= 6 ? atof(argv[5]) : 0.0;
+    double reach = argc >= 7 ? atof(argv[6]) : 0.0;
+    int kinds = argc >= 8 ? atoi(argv[7]) : (reach > 1 ? 7 : 1);
+    if (reach <= 1) kinds &= 1;
     build_weights();
     u64 e_min = strtoull(argv[1], 0, 10), e_max = strtoull(argv[2], 0, 10);
     u64 k_min = strtoull(argv[3], 0, 10), k_max = strtoull(argv[4], 0, 10);
-    if (e_max >= 40000000ULL) { fprintf(stderr, "range too large for 128-bit arithmetic\n"); return 3; }
+    if (e_max >= 20000000ULL || reach > 6) { fprintf(stderr, "range too large for 128-bit arithmetic\n"); return 3; }
     u64 kk = k_max < e_max ? k_max : e_max - 1;
     u128 Gmax = pow5(e_max) - pow5(e_max - kk);
-    setup(root5_floor(Gmax) + 2);
+    setup(root5_floor(Gmax) + 2, reach);
+    double coef = 0;
+    for (int kind = 0; kind < 3; kind++) if (kinds >> kind & 1) coef += coef_kind(kind, reach);
     u64 faces = 0, kept = 0, n_c = 0, n_x = 0;
     double chance_all = 0, chance_kept = 0;
     double *KCH = malloc((k_max + 1) * sizeof(double)), *KSC = malloc((k_max + 1) * sizeof(double));
     for (u64 k = 1; k <= k_max; k++) {
-        KCH[k] = 0.0866 * pow(5.0 * (double)k, -0.4);
+        KCH[k] = coef * pow(5.0 * (double)k, -0.4);
         KSC[k] = pow((double)k / 100.0, -0.6);
     }
     for (u64 e = e_min; e <= e_max; e++) {
@@ -489,11 +618,13 @@ int main(int argc, char **argv) {
             if (w * KSC[k] * e_sc < min_score || w == 0.0) continue;
             chance_kept += ch;
             kept++;
-            search_G(G, (int)(k % 30), print_solution, ed, &n_c, &n_x);
+            for (int kind = 0; kind < 3; kind++)
+                if (kinds >> kind & 1)
+                    search_kind(G, (int)(k % 30), kind, reach, print_solution, ed, &n_c, &n_x);
         }
     }
-    printf("DONE faces=%llu searched=%llu c_tested=%llu x_tested=%llu chance_all=%.6e chance_searched=%.6e\n",
+    printf("DONE faces=%llu searched=%llu c_tested=%llu x_tested=%llu chance_all=%.6e chance_searched=%.6e coef=%.4f\n",
            (unsigned long long)faces, (unsigned long long)kept,
-           (unsigned long long)n_c, (unsigned long long)n_x, chance_all, chance_kept);
+           (unsigned long long)n_c, (unsigned long long)n_x, chance_all, chance_kept, coef);
     return 0;
 }

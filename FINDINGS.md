@@ -377,3 +377,30 @@ k ≤ 5000 together hold only about a 0.3 % chance. The faces with score ≥ 4
 (about 80 million faces, 550 core-hours) hold about 0.03 %. Searching by score
 is about three times better per hour than searching every small k in order,
 but the chance stays very small. `plans/option2_loaded_faces.json` runs it.
+
+## 16. Negative numbers on a face
+
+`face_factor.c` now searches three kinds of triple on a face, all with the same
+sieve (the pair sum divides T, so the walked number is pinned mod every prime):
+
+| kind | signs of a, b, c | walked number | the pair has T = |
+|---|---|---|---|
+| 0 | + + + | c, the largest, up to G^(1/5) | G − c⁵ |
+| 1 | + + − | the negative one, v, up to reach × G^(1/5) | G + v⁵ |
+| 2 | + − − | the positive one, c, from G^(1/5) to reach × G^(1/5) | c⁵ − G |
+
+With e the largest of the five numbers in size, these are all the ways to have
+none, one or two negative numbers. The self-test plants 1,725 + 1,089 + 604
+triples of the three kinds and misses none. Run blind, it finds
+(−220, 5027, 6237, 14068 → 14132) and Braun's
+(719115, 1331622, −1340632, 1956213 → 1956878) in about one second.
+
+By the same counting as before, the negative kinds hold about 4.5 times the
+chance of the all-positive kind on the same face (0.39 against 0.087, at reach
+2.5), for about 15 to 20 times the work. They are still worth it below
+e = 2.76 million, where the all-positive kind is already ruled out but the
+negative kinds are open above 1.45 million.
+
+`plans/option3_negatives.json`: e from 1.45 to 2.76 million, k ≤ 5000,
+score ≥ 48, kinds 1 and 2, reach 2.5. About 8 million faces, 650 core-hours,
+model chance about 0.07 %.

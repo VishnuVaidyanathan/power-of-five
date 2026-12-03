@@ -31,7 +31,8 @@ def build():
 
 
 def run_block(lo, hi, a):
-    cmd = [PROGRAM, str(lo), str(hi - 1), str(a.k_min), str(a.k_max), repr(a.min_score)]
+    cmd = [PROGRAM, str(lo), str(hi - 1), str(a.k_min), str(a.k_max), repr(a.min_score),
+           repr(a.reach), str(a.kinds)]
     res = subprocess.run(cmd, capture_output=True, text=True)
     assert res.returncode == 0, res.stderr
     lines = [x for x in res.stdout.split("\n") if x.strip()]
@@ -59,6 +60,11 @@ if __name__ == "__main__":
     ap.add_argument("--k-min", type=int, default=1)
     ap.add_argument("--k-max", type=int, default=100)
     ap.add_argument("--min-score", type=float, default=0.0)
+    ap.add_argument("--reach", type=float, default=0.0,
+                    help="0: positive numbers only. Above 1: negative numbers too; the walked "
+                         "number may go up to reach x G^(1/5)")
+    ap.add_argument("--kinds", type=int, default=0,
+                    help="1 = + + +, 2 = + + -, 4 = + - -, added up (default: all that reach allows)")
     ap.add_argument("--block", type=int, default=500)
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     ap.add_argument("--state")
@@ -66,8 +72,13 @@ if __name__ == "__main__":
     args = ap.parse_args()
 
     build()
+    if args.kinds == 0:
+        args.kinds = 7 if args.reach > 1 else 1
     settings = {"tool": "face_factor", "k_min": args.k_min, "k_max": args.k_max,
                 "min_score": args.min_score}
+    if args.reach > 1:
+        settings["reach"] = args.reach
+        settings["kinds"] = args.kinds
     done, found, searched, chance = set(), set(), 0, 0.0
     if args.state and os.path.exists(args.state):
         old = json.load(open(args.state))
@@ -112,7 +123,8 @@ if __name__ == "__main__":
                     if s not in found:
                         found.add(s)
                         kind = "primitive" if common(s) == 1 else f"copy x{common(s)}"
-                        print(f"FOUND  {s[0]}^5 + {s[1]}^5 + {s[2]}^5 + {s[3]}^5 = {s[4]}^5"
+                        show = lambda x: f"({x})" if x < 0 else f"{x}"
+                        print(f"FOUND  {show(s[0])}^5 + {show(s[1])}^5 + {show(s[2])}^5 + {s[3]}^5 = {s[4]}^5"
                               f"   k={s[4] - s[3]}   [{kind}]", flush=True)
             save()
             if args.seconds and time.time() - start > args.seconds:
@@ -121,6 +133,7 @@ if __name__ == "__main__":
     left = len([b for b in blocks if b not in done])
     print(f"{'stopped early' if left else 'done'}: {len(done)} blocks finished, {left} left, "
           f"{searched:,} faces searched, {len(found)} found, {time.time() - start:.0f} s")
-    print(f"settings: k {args.k_min}..{args.k_max}, score at least {args.min_score}; "
+    print(f"settings: k {args.k_min}..{args.k_max}, score at least {args.min_score}, "
+          f"reach {args.reach}, kinds {args.kinds}; "
           f"chance covered so far (model): {100 * chance:.5f} %")
     sys.exit(0)

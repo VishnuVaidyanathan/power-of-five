@@ -38,7 +38,10 @@ if __name__ == "__main__":
             if done >= total:
                 continue
             driver = "run_faces.py" if s.get("tool") == "faces" else "run_search.py"
-            todo.append({"name": s["name"],
+            todo.append({"priority": s.get("priority", 0), "name": s["name"],
                          "run": f"python3 {driver} --e-min {s['e_min']} --e-max {s['e_max']} "
                                 f"--block {s['block']} {s['extra']}"})
+        todo.sort(key=lambda x: -x["priority"])
+        for x in todo:
+            del x["priority"]
         print(json.dumps(todo))
